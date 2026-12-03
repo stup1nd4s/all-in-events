@@ -1,120 +1,133 @@
 // Event Details Page JavaScript
+// Loads event data from the GraphQL backend (falls back gracefully if the API is down)
 
-// Sample event data (in a real app, this would come from a backend)
-const eventData = {
-    1: {
-        title: "Midterm Party",
-        category: "social",
-        organizer: "Kharland Quiza",
-        date: "Sep 25, 2026",
-        time: "20:00 - 00:00",
-        price: "Free",
-        description: "Join us for an epic midterm celebration! Let's unwind after all those exams with music, food, and great company. DWIGHT IS IN THE HOUSE!",
-        location: "Peoples park",
-        locationFull: "Peoples park, Davao City",
-        image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&h=400&fit=crop",
-        attendees: 100,
-        spots: 100,
-        coordinates: [7.0731, 125.6128], // Davao City coordinates
-        attendeesList: [
-            { name: "Kharland Quiza", initial: "K" },
-            { name: "DWIGHT R. ANTONIANO", initial: "D" },
-            { name: "Maria Santos", initial: "M" },
-            { name: "Juan Dela Cruz", initial: "J" }
-        ]
-    },
-    2: {
-        title: "Party bday",
-        category: "education",
-        organizer: "Ruel Jacosalem",
-        date: "Feb 18, 2026",
-        time: "14:00 - 15:00",
-        price: "Free",
-        description: "No description provided.",
-        location: "Balite calinan",
-        locationFull: "Balite, Calinan, Davao City",
-        image: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=1200&h=400&fit=crop",
-        attendees: 2,
-        spots: 50,
-        coordinates: [7.1833, 125.4500],
-        attendeesList: [
-            { name: "DWIGHT R. ANTONIANO", initial: "D" },
-            { name: "Kharland Quiza", initial: "K" }
-        ]
-    }
-};
+// Module-level reference so button handlers can access the loaded event
+let currentEvent = null;
 
-// Get event ID from URL
+// Get event ID from URL (MongoDB ObjectId coming from the API)
 function getEventId() {
     const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('id') || '2';
+    return urlParams.get('id');
+}
+
+// Load event details from the API
+async function loadEvent(eventId) {
+    const event = await fetchEvent(eventId);
+    currentEvent = event;
+
+    // Update page content
+    document.getElementById('eventTitle').textContent = event.title;
+    document.getElementById('eventCategory').textContent = event.category;
+    document.getElementById('eventOrganizer').textContent = `Organized by ${event.organizer ? event.organizer.fullName : 'Unknown'}`;
+    document.getElementById('eventDate').textContent = formatEventDate(event.date);
+    document.getElementById('eventTime').textContent = `${event.startTime} - ${event.endTime}`;
+    document.getElementById('eventPrice').textContent = event.price;
+    document.getElementById('eventDescription').textContent = event.description;
+
+    const locationText = event.location.address + (event.location.city ? `, ${event.location.city}` : '');
+    document.getElementById('eventLocation').textContent = event.location.address;
+    document.getElementById('eventLocationFull').textContent = locationText;
+    document.getElementById('eventImage').src = event.image;
+    document.getElementById('eventImage').alt = event.title;
+
+    const attendeeCount = event.attendees ? event.attendees.length : 0;
+    document.getElementById('attendeeCount').textContent = attendeeCount;
+    document.getElementById('spotsAvailable').textContent = `${event.spotsAvailable} spots`;
+
+    document.title = `${event.title} | All-In Events`;
+
+    // Render attendees
+    const attendeesList = document.getElementById('attendeesList');
+    attendeesList.innerHTML = '';
+    (event.attendees || []).slice(0, 12).forEach(attendee => {
+        const initial = attendee.fullName.charAt(0).toUpperCase();
+        attendeesList.innerHTML += `
+            <div class="attendee">
+                <div class="attendee-avatar">${escapeHtml(initial)}</div>
+                <span class="attendee-name">${escapeHtml(attendee.fullName)}</span>
+            </div>
+        `;
+    });
+
+    // Initialize map
+    const coords = event.location.coordinates
+        ? [event.location.coordinates.lat, event.location.coordinates.lng]
+        : [7.0731, 125.6128]; // Davao City fallback
+    initMap(coords, event.location.address);
+
+    return event;
 }
 
 // Load event details
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
     const eventId = getEventId();
-    const event = eventData[eventId];
 
-    if (event) {
-        // Update page content
-        document.getElementById('eventTitle').textContent = event.title;
-        document.getElementById('eventCategory').textContent = event.category;
-        document.getElementById('eventOrganizer').textContent = `Organized by ${event.organizer}`;
-        document.getElementById('eventDate').textContent = event.date;
-        document.getElementById('eventTime').textContent = event.time;
-        document.getElementById('eventPrice').textContent = event.price;
-        document.getElementById('eventDescription').textContent = event.description;
-        document.getElementById('eventLocation').textContent = event.location;
-        document.getElementById('eventLocationFull').textContent = event.locationFull;
-        document.getElementById('eventImage').src = event.image;
-        document.getElementById('eventImage').alt = event.title;
-        document.getElementById('attendeeCount').textContent = event.attendees;
-        document.getElementById('spotsAvailable').textContent = `${event.spots} spots`;
-
-        // Update page title
-        document.title = `${event.title} | All-In Events`;
-
-        // Render attendees
-        const attendeesList = document.getElementById('attendeesList');
-        attendeesList.innerHTML = '';
-        event.attendeesList.forEach(attendee => {
-            const attendeeDiv = document.createElement('div');
-            attendeeDiv.className = 'attendee';
-            attendeeDiv.innerHTML = `
-                <div class="attendee-avatar">${attendee.initial}</div>
-                <span class="attendee-name">${attendee.name}</span>
-            `;
-            attendeesList.appendChild(attendeeDiv);
-        });
-
-        // Initialize map
-        initMap(event.coordinates, event.location);
+    if (!eventId) {
+        document.getElementById('eventDescription').textContent = 'No event selected. Go back to the Discover page.';
+        return;
     }
 
-    // RSVP button
+    try {
+        await loadEvent(eventId);
+    } catch (err) {
+        console.error('Failed to load event:', err);
+        document.getElementById('eventDescription').textContent =
+            `Could not load this event (${err.message}). Make sure the backend is running.`;
+    }
+
+    // RSVP button - connected to the backend
     const rsvpBtn = document.querySelector('.btn-rsvp');
     if (rsvpBtn) {
-        rsvpBtn.addEventListener('click', function() {
-            const isRsvped = this.classList.contains('rsvped');
-            
-            if (isRsvped) {
-                this.classList.remove('rsvped');
-                this.innerHTML = `
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                    </svg>
-                    RSVP Now
-                `;
-                this.style.background = 'var(--primary-color)';
+            const eventId = getEventId();
+
+            const heartSvg = (filled) => `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                </svg>`;
+
+            function setUserRsvpState(isGoing) {
+                if (isGoing) {
+                    rsvpBtn.classList.add('rsvped');
+                    rsvpBtn.innerHTML = `${heartSvg(true)} You're Going!`;
+                    rsvpBtn.style.background = '#28a745';
             } else {
-                this.classList.add('rsvped');
-                this.innerHTML = `
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
-                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                    </svg>
-                    You're Going!
-                `;
-                this.style.background = '#28a745';
+                    rsvpBtn.classList.remove('rsvped');
+                    rsvpBtn.innerHTML = `${heartSvg(false)} RSVP Now`;
+                    rsvpBtn.style.background = 'var(--primary-color)';
+                }
+            }
+
+            // Show RSVP state for the logged-in user on load
+            const me = getCurrentUser();
+            if (me && currentEvent && currentEvent.attendees) {
+                const going = currentEvent.attendees.some(a => a.id === me.id);
+                setUserRsvpState(going);
+            }
+
+            rsvpBtn.addEventListener('click', async function() {
+                if (!isLoggedIn()) {
+                    alert('Sign in to RSVP to events!');
+                    showAuthModal();
+                    return;
+                }
+                if (!currentEvent) {
+                    alert('This event has not loaded yet. Please refresh the page.');
+                    return;
+                }
+
+                const isRsvped = this.classList.contains('rsvped');
+                const meNow = getCurrentUser();
+                const wasGoing = isRsvped || currentEvent.attendees.some(a => a.id === meNow.id);
+                this.disabled = true;
+                try {
+                    const result = wasGoing ? await cancelRsvp(eventId) : await rsvpEvent(eventId);
+                    setUserRsvpState(!wasGoing);
+                    document.getElementById('attendeeCount').textContent = result.attendees ? result.attendees.length : result.spotsAvailable;
+                    document.getElementById('spotsAvailable').textContent = `${result.spotsAvailable} spots`;
+                } catch (err) {
+                    alert(err.message);
+                } finally {
+                    this.disabled = false;
             }
         });
     }
@@ -131,10 +144,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const shareBtn = document.querySelector('.share-btn');
     if (shareBtn) {
         shareBtn.addEventListener('click', function() {
+            const shareTitle = currentEvent ? currentEvent.title : document.title;
             if (navigator.share) {
                 navigator.share({
-                    title: event.title,
-                    text: `Check out this event: ${event.title}`,
+                    title: shareTitle,
+                    text: `Check out this event: ${shareTitle}`,
                     url: window.location.href
                 }).catch(err => console.log('Error sharing:', err));
             } else {

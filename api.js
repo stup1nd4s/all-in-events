@@ -1,0 +1,180 @@
+// Shared GraphQL API helper for the frontend
+const API_URL = 'http://localhost:4000/graphql';
+
+async function graphql(query, variables = {}, token = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(API_URL, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ query, variables })
+    });
+    const json = await res.json();
+    if (json.errors && json.errors.length > 0) {
+        throw new Error(json.errors[0].message);
+    }
+    return json.data;
+}
+
+// Fetch events from the backend (optionally filtered)
+async function fetchEvents(filters = {}) {
+    const query = `
+        query ($filters: EventFilters, $limit: Int) {
+            events(filters: $filters, limit: $limit) {
+                id
+                title
+                description
+                category
+                image
+                location { address city coordinates { lat lng } }
+                date
+                startTime
+                endTime
+                price
+                totalSpots
+                spotsAvailable
+                tags
+                organizer { fullName avatar }
+            }
+        }
+    `;
+    const variables = { limit: 50 };
+    if (Object.keys(filters).length > 0) variables.filters = filters;
+    const data = await graphql(query, variables);
+    return data.events;
+}
+
+// Fetch a single event by its MongoDB ID
+async function fetchEvent(id) {
+    const query = `
+        query ($id: ID!) {
+            event(id: $id) {
+                id
+                title
+                description
+                category
+                image
+                location { address city coordinates { lat lng } }
+                date
+                startTime
+                endTime
+                price
+                totalSpots
+                spotsAvailable
+                tags
+                status
+                organizer { fullName avatar }
+                attendees { id fullName avatar }
+            }
+        }
+    `;
+    const data = await graphql(query, { id });
+    return data.event;
+}
+
+// RSVP to an event (requires auth)
+async function rsvpEvent(eventId) {
+    const data = await graphql(
+        `mutation ($eventId: ID!) { rsvpEvent(eventId: $eventId) { id spotsAvailable attendees { id fullName } } }`,
+        { eventId },
+        getToken()
+    );
+    return data.rsvpEvent;
+}
+
+// Cancel an RSVP (requires auth)
+async function cancelRsvp(eventId) {
+    const data = await graphql(
+        `mutation ($eventId: ID!) { cancelRsvp(eventId: $eventId) { id spotsAvailable attendees { id fullName } } }`,
+        { eventId },
+        getToken()
+    );
+    return data.cancelRsvp;
+}
+
+// Like a post (requires auth)
+async function likePost(postId) {
+    const data = await graphql(
+        `mutation ($postId: ID!) { likePost(postId: $postId) { id likesCount } }`,
+        { postId },
+        getToken()
+    );
+    return data.likePost;
+}
+
+// Unlike a post (requires auth)
+async function unlikePost(postId) {
+    const data = await graphql(
+        `mutation ($postId: ID!) { unlikePost(postId: $postId) { id likesCount } }`,
+        { postId },
+        getToken()
+    );
+    return data.unlikePost;
+}
+
+// Add a comment to a post (requires auth) - returns the updated post
+async function commentOnPost(postId, content) {
+    const data = await graphql(
+        `mutation ($postId: ID!, $content: String!) {
+            commentOnPost(postId: $postId, content: $content) {
+                id
+                commentsCount
+                comments { id author { fullName } content createdAt }
+            }
+        }`,
+        { postId, content },
+        getToken()
+    );
+    return data.commentOnPost;
+}
+
+// Fetch feed posts
+async function fetchPosts(limit = 20) {
+    const query = `
+        query ($limit: Int) {
+            posts(limit: $limit) {
+                id
+                content
+                image
+                author { fullName avatar }
+                event { title }
+                likes { id }
+                comments { id author { fullName } content createdAt }
+                likesCount
+                commentsCount
+                createdAt
+            }
+        }
+    `;
+    const data = await graphql(query, { limit });
+    return data.posts;
+}
+
+// Format a GraphQL Date (unix ms) into a readable date
+function formatEventDate(ms) {
+    return new Date(ms).toLocaleDateString('en-US', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+}
+
+// Relative time for feed posts
+function timeAgo(ms) {
+    const seconds = Math.floor((Date.now() - ms) / 1000);
+    const units = [
+        ['year', 31536000], ['month', 2592000], ['week', 604800],
+        ['day', 86400], ['hour', 3600], ['minute', 60]
+    ];
+    for (const [name, val] of units) {
+        const count = Math.floor(seconds / val);
+        if (count >= 1) return `${count} ${name}${count > 1 ? 's' : ''} ago`;
+    }
+    return 'just now';
+}
+
+// Escape user content before inserting into innerHTML
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+}
