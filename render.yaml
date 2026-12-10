@@ -16,7 +16,7 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
-      - key: kharlandq@gmail.com
+      - key: ORGANIZER_ADMIN_EMAIL
         sync: false
       - key: MONGO_URI
         sync: false
