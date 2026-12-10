@@ -89,6 +89,7 @@ async function loadEvents() {
         renderEvents(allEvents);
     } catch (err) {
         if (loading) loading.remove();
+        updateResultsCount('Events unavailable');
         grid.innerHTML = `<div class="events-loading">Could not load events.<br><small>${escapeHtml(err.message)}</small></div>`;
         console.error('Failed to load events:', err);
     }
@@ -180,6 +181,8 @@ function filterEventsBySearch(searchTerm) {
 function updateResultsCount(count) {
     const resultsCount = document.getElementById('resultsCount');
     if (resultsCount) {
-        resultsCount.textContent = `${count} event${count !== 1 ? 's' : ''} found`;
+        resultsCount.textContent = typeof count === 'number'
+            ? `${count} event${count !== 1 ? 's' : ''} found`
+            : count;
     }
 }
