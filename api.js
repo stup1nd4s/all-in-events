@@ -1,7 +1,13 @@
 // Shared GraphQL API helper for the frontend
-const API_URL = 'http://localhost:4000/graphql';
+const configuredApiUrl = (window.ALL_IN_EVENTS_API_URL || '').trim();
+const isLocalDevelopment = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const API_URL = configuredApiUrl || (isLocalDevelopment ? 'http://localhost:4000/graphql' : '');
 
 async function graphql(query, variables = {}, token = null) {
+    if (!API_URL) {
+        throw new Error('The production API URL has not been configured yet. Set ALL_IN_EVENTS_API_URL in api-config.js to your Render GraphQL endpoint.');
+    }
+
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 

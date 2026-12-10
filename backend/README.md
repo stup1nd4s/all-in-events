@@ -562,12 +562,18 @@ curl -X POST http://localhost:4000/graphql \
 2. Create cluster and get connection string
 3. Update `MONGO_URI` in `.env`
 
-### Hosting Options
-- **Heroku**: Easy deployment with Git
-- **Railway**: Modern platform with free tier
-- **Render**: Free tier with auto-deploy
-- **DigitalOcean**: VPS hosting
-- **AWS/Azure**: Enterprise solutions
+### Deploy the API to Render
+
+The repository includes a root-level `render.yaml` Blueprint for this API.
+
+1. In Render, choose **New → Blueprint** and connect this GitHub repository.
+2. Render will create the `all-in-events-api` web service from the `backend` directory.
+3. In the service's environment settings, set `MONGO_URI` to your MongoDB Atlas connection string. Keep this secret in Render; never commit it.
+4. Deploy and wait for `GET /health` to return `{"status":"ok",...}`.
+5. Copy the Render service's HTTPS URL and set `window.ALL_IN_EVENTS_API_URL` in the root `api-config.js` to its GraphQL endpoint, for example `https://all-in-events-api.onrender.com/graphql`.
+6. Deploy the frontend to Cloudflare again.
+
+The Cloudflare frontend must use a public HTTPS API URL. `localhost` only refers to the visitor's own device, so the frontend intentionally uses localhost only when opened on a local development hostname.
 
 ## Troubleshooting
 

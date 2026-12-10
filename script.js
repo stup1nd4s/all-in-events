@@ -89,7 +89,7 @@ async function loadEvents() {
         renderEvents(allEvents);
     } catch (err) {
         if (loading) loading.remove();
-        grid.innerHTML = `<div class="events-loading">Could not load events. Is the backend running? <br><small>Start it with: <code>cd backend &amp; npm run dev</code></small></div>`;
+        grid.innerHTML = `<div class="events-loading">Could not load events.<br><small>${escapeHtml(err.message)}</small></div>`;
         console.error('Failed to load events:', err);
     }
 }

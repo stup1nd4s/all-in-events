@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const posts = await fetchPosts(30);
         renderPosts(posts, container);
     } catch (err) {
-        container.innerHTML = `<div class="feed-posts-loading">Could not load feed. Is the backend running?</div>`;
+        container.innerHTML = `<div class="feed-posts-loading">Could not load feed.<br><small>${escapeHtml(err.message)}</small></div>`;
         console.error('Failed to load posts:', err);
     }
 });
