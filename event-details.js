@@ -13,6 +13,7 @@ function getEventId() {
 // Load event details from the API
 async function loadEvent(eventId) {
     const event = await fetchEvent(eventId);
+    if (!event) throw new Error('Event not found');
     currentEvent = event;
 
     // Update page content
@@ -50,9 +51,12 @@ async function loadEvent(eventId) {
     });
 
     // Initialize map
-    const coords = event.location.coordinates
-        ? [event.location.coordinates.lat, event.location.coordinates.lng]
-        : [7.0731, 125.6128]; // Davao City fallback
+    const locationCoordinates = event.location.coordinates;
+    const coords = locationCoordinates
+        && Number.isFinite(locationCoordinates.lat)
+        && Number.isFinite(locationCoordinates.lng)
+        ? [locationCoordinates.lat, locationCoordinates.lng]
+        : [7.0731, 125.6128];
     initMap(coords, event.location.address);
 
     return event;
@@ -71,8 +75,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         await loadEvent(eventId);
     } catch (err) {
         console.error('Failed to load event:', err);
+        document.getElementById('eventTitle').textContent = 'Event unavailable';
+        document.getElementById('eventCategory').textContent = '';
+        document.getElementById('eventOrganizer').textContent = '';
+        document.getElementById('eventDate').textContent = '-';
+        document.getElementById('eventTime').textContent = '-';
+        document.getElementById('eventPrice').textContent = '-';
+        document.getElementById('attendeeCount').textContent = '0';
+        document.getElementById('spotsAvailable').textContent = '-';
+        document.getElementById('attendeesList').innerHTML = '';
         document.getElementById('eventDescription').textContent =
-            `Could not load this event (${err.message}). Make sure the backend is running.`;
+            `Could not load this event (${err.message}).`;
     }
 
     // RSVP button - connected to the backend

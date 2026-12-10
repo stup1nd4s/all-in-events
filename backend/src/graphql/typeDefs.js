@@ -50,8 +50,8 @@ const typeDefs = gql`
   }
 
   type Coordinates {
-    lat: Float!
-    lng: Float!
+    lat: Float
+    lng: Float
   }
 
   type Post {

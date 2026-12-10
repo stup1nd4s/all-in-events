@@ -1,8 +1,29 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const jwt = require('jsonwebtoken');
+const { extendSchema, graphql, parse } = require('graphql');
+const { makeExecutableSchema } = require('@graphql-tools/schema');
 const User = require('../src/models/User');
 const { resolvers } = require('../src/graphql/resolvers');
+const typeDefs = require('../src/graphql/typeDefs');
+
+test('event coordinates may be omitted', async () => {
+  const schema = extendSchema(
+    makeExecutableSchema({ typeDefs, resolvers }),
+    parse('extend type Query { coordinatesForTest: Coordinates }')
+  );
+  const result = await graphql({
+    schema,
+    source: '{ coordinatesForTest { lat lng } }',
+    rootValue: { coordinatesForTest: {} }
+  });
+
+  assert.equal(result.errors, undefined);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(result.data)),
+    { coordinatesForTest: { lat: null, lng: null } }
+  );
+});
 
 async function withAccountType(accountType, callback) {
   const originalFindById = User.findById;
