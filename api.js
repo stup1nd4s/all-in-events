@@ -186,6 +186,42 @@ async function createEvent(input) {
     return data.createEvent;
 }
 
+async function fetchMyEvents() {
+    const data = await graphql(
+        `{
+            myEvents {
+                id title description category image
+                location { address city }
+                date startTime endTime price totalSpots spotsAvailable status
+                attendees { id }
+            }
+        }`,
+        {},
+        getToken()
+    );
+    return data.myEvents;
+}
+
+async function updateEvent(id, input) {
+    const data = await graphql(
+        `mutation ($id: ID!, $input: UpdateEventInput!) {
+            updateEvent(id: $id, input: $input) { id }
+        }`,
+        { id, input },
+        getToken()
+    );
+    return data.updateEvent;
+}
+
+async function deleteEvent(id) {
+    const data = await graphql(
+        `mutation ($id: ID!) { deleteEvent(id: $id) }`,
+        { id },
+        getToken()
+    );
+    return data.deleteEvent;
+}
+
 async function fetchOrganizerAdminUsers() {
     const data = await graphql(
         `{ organizerAdminUsers { id username email fullName accountType organizerRequestStatus createdAt } }`,

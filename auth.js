@@ -213,6 +213,7 @@ function buildUserMenu(btn) {
             </div>
         </div>
         ${accountType === 'organizer' ? '<button class="menu-item" data-action="create-event">Create an event</button>' : ''}
+        ${accountType === 'organizer' ? '<button class="menu-item" data-action="manage-events">Manage my events</button>' : ''}
         ${accountType !== 'organizer' && organizerStatus !== 'pending' ? '<button class="menu-item" data-action="request-organizer">Request organizer access</button>' : ''}
         ${user.isOrganizerApprover ? '<button class="menu-item" data-action="manage-organizers">Manage organizer accounts</button>' : ''}
         <button class="menu-item" data-action="profile">${profileIcon} My Profile</button>
@@ -251,6 +252,13 @@ function buildUserMenu(btn) {
     if (createEventButton) {
         createEventButton.addEventListener('click', () => {
             window.location.href = 'create-event.html';
+        });
+    }
+
+    const manageEventsButton = menu.querySelector('[data-action="manage-events"]');
+    if (manageEventsButton) {
+        manageEventsButton.addEventListener('click', () => {
+            window.location.href = 'organizer-dashboard.html';
         });
     }
 

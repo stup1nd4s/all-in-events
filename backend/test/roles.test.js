@@ -3,6 +3,8 @@ const test = require('node:test');
 const jwt = require('jsonwebtoken');
 const { extendSchema, graphql, parse } = require('graphql');
 const { makeExecutableSchema } = require('@graphql-tools/schema');
+const Event = require('../src/models/Event');
+const Notification = require('../src/models/Notification');
 const User = require('../src/models/User');
 const { resolvers } = require('../src/graphql/resolvers');
 const typeDefs = require('../src/graphql/typeDefs');
@@ -78,6 +80,15 @@ test('regular accounts cannot create events', async () => {
   });
 });
 
+test('regular accounts cannot list organizer events', async () => {
+  await withAccountType('user', async () => {
+    await assert.rejects(
+      resolvers.Query.myEvents(null, {}, { user: { id: 'user-id' } }),
+      /Only approved organizers can manage events/
+    );
+  });
+});
+
 test('approved organizers can create events', async () => {
   const originalFindById = User.findById;
   const originalFindByIdAndUpdate = User.findByIdAndUpdate;
@@ -104,6 +115,57 @@ test('approved organizers can create events', async () => {
     User.findById = originalFindById;
     User.findByIdAndUpdate = originalFindByIdAndUpdate;
     require('../src/models/Event').create = originalCreate;
+  }
+});
+
+test('updating event capacity preserves current RSVPs', async () => {
+  const originalFindById = User.findById;
+  const originalEventFindById = Event.findById;
+  const originalNotificationCreate = Notification.create;
+  let eventLookups = 0;
+  let saveCount = 0;
+  const event = {
+    id: 'event-id',
+    organizer: { toString: () => 'organizer-id' },
+    attendees: ['attendee-one', 'attendee-two'],
+    totalSpots: 4,
+    spotsAvailable: 2,
+    save: async function() { saveCount += 1; }
+  };
+  User.findById = () => ({
+    select: async () => ({ accountType: 'organizer' })
+  });
+  Event.findById = () => {
+    eventLookups += 1;
+    if (eventLookups === 1) return event;
+    return { populate: () => ({ populate: async () => event }) };
+  };
+  Notification.create = async () => ({ populate: async () => null });
+
+  try {
+    await resolvers.Mutation.updateEvent(
+      null,
+      { id: 'event-id', input: { totalSpots: 5 } },
+      { user: { id: 'organizer-id' } }
+    );
+    assert.equal(event.totalSpots, 5);
+    assert.equal(event.spotsAvailable, 3);
+    assert.equal(saveCount, 1);
+
+    Event.findById = () => event;
+    await assert.rejects(
+      resolvers.Mutation.updateEvent(
+        null,
+        { id: 'event-id', input: { totalSpots: 1 } },
+        { user: { id: 'organizer-id' } }
+      ),
+      /Total spots cannot be less than the current RSVP count/
+    );
+    assert.equal(saveCount, 1);
+  } finally {
+    User.findById = originalFindById;
+    Event.findById = originalEventFindById;
+    Notification.create = originalNotificationCreate;
   }
 });
 

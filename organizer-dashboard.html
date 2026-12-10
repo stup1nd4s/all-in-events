@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Organizer Dashboard | All-In Events</title>
+    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <span class="logo-icon">AE</span>
+                <span class="logo-text">All-In Events</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Discover</a>
+                <a href="feed.html" class="nav-link">Feed</a>
+                <button class="btn-signin">Sign In</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <section class="organizer-dashboard">
+            <div class="dashboard-heading">
+                <div>
+                    <h1>Organizer dashboard</h1>
+                    <p>Manage your events and review RSVP activity.</p>
+                </div>
+                <a class="dashboard-primary-button" href="create-event.html">Create an event</a>
+            </div>
+
+            <p id="organizerDashboardStatus" class="form-status" role="status">Loading your events...</p>
+
+            <div id="organizerDashboardContent" class="hidden">
+                <div class="dashboard-metrics">
+                    <article class="dashboard-metric">
+                        <span>Total events</span>
+                        <strong id="metricTotalEvents">0</strong>
+                    </article>
+                    <article class="dashboard-metric">
+                        <span>Upcoming</span>
+                        <strong id="metricUpcomingEvents">0</strong>
+                    </article>
+                    <article class="dashboard-metric">
+                        <span>Past events</span>
+                        <strong id="metricPastEvents">0</strong>
+                    </article>
+                    <article class="dashboard-metric">
+                        <span>Past event RSVPs</span>
+                        <strong id="metricPastRsvps">0</strong>
+                    </article>
+                </div>
+
+                <section class="dashboard-event-section">
+                    <div class="dashboard-section-heading">
+                        <h2>Upcoming events</h2>
+                        <span id="upcomingEventCount">0</span>
+                    </div>
+                    <div id="upcomingEventsList" class="dashboard-event-list"></div>
+                </section>
+
+                <section class="dashboard-event-section">
+                    <div class="dashboard-section-heading">
+                        <h2>Past events</h2>
+                        <span id="pastEventCount">0</span>
+                    </div>
+                    <div id="pastEventsList" class="dashboard-event-list"></div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer"><p>Built by Kharland Quiza</p></footer>
+
+    <script src="api-config.js?v=2"></script>
+    <script src="api.js?v=5"></script>
+    <script src="auth.js?v=4"></script>
+    <script src="organizer-dashboard.js?v=1"></script>
+</body>
+</html>

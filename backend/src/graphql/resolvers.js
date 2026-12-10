@@ -145,7 +145,7 @@ const resolvers = {
     },
 
     myEvents: async (_, __, { user }) => {
-      if (!user) throw new Error('Not authenticated');
+      await requireOrganizer(user, 'manage events');
       return await Event.find({ organizer: user.id })
         .sort({ date: -1 })
         .populate('organizer')
@@ -345,6 +345,14 @@ const resolvers = {
       if (!event) throw new Error('Event not found');
       if (event.organizer.toString() !== user.id) {
         throw new Error('Not authorized to update this event');
+      }
+
+      if (input.totalSpots !== undefined) {
+        const rsvpCount = (event.attendees || []).length;
+        if (input.totalSpots < rsvpCount) {
+          throw new Error('Total spots cannot be less than the current RSVP count');
+        }
+        event.spotsAvailable = input.totalSpots - rsvpCount;
       }
 
       Object.assign(event, input);
