@@ -6,6 +6,7 @@ const { makeExecutableSchema } = require('@graphql-tools/schema');
 const Event = require('../src/models/Event');
 const Notification = require('../src/models/Notification');
 const User = require('../src/models/User');
+const geocoder = require('../src/utils/geocode');
 const { resolvers } = require('../src/graphql/resolvers');
 const typeDefs = require('../src/graphql/typeDefs');
 
@@ -106,7 +107,13 @@ test('approved organizers can create events', async () => {
   try {
     const event = await resolvers.Mutation.createEvent(
       null,
-      { input: { title: 'Organizer event', totalSpots: 10 } },
+      {
+        input: {
+          title: 'Organizer event',
+          totalSpots: 10,
+          location: { address: 'Test venue', city: 'Test city', coordinates: { lat: 1, lng: 2 } }
+        }
+      },
       { user: { id: 'organizer-id' } }
     );
     assert.equal(event.id, 'new-event');
@@ -115,6 +122,47 @@ test('approved organizers can create events', async () => {
     User.findById = originalFindById;
     User.findByIdAndUpdate = originalFindByIdAndUpdate;
     require('../src/models/Event').create = originalCreate;
+  }
+});
+
+test('creating an event stores geocoded coordinates', async () => {
+  const originalFindById = User.findById;
+  const originalFindByIdAndUpdate = User.findByIdAndUpdate;
+  const originalEventCreate = Event.create;
+  const originalGeocodeAddress = geocoder.geocodeAddress;
+  let createdInput;
+  User.findById = () => ({
+    select: async () => ({ accountType: 'organizer' })
+  });
+  User.findByIdAndUpdate = async () => null;
+  Event.create = async input => {
+    createdInput = input;
+    return { id: 'geocoded-event', ...input, populate: async function() { return this; } };
+  };
+  geocoder.geocodeAddress = async (address, city) => {
+    assert.equal(address, '123 Example Street');
+    assert.equal(city, 'Example City');
+    return { lat: 10, lng: 20 };
+  };
+
+  try {
+    await resolvers.Mutation.createEvent(
+      null,
+      {
+        input: {
+          title: 'Geocoded event',
+          totalSpots: 10,
+          location: { address: '123 Example Street', city: 'Example City' }
+        }
+      },
+      { user: { id: 'organizer-id' } }
+    );
+    assert.deepEqual(createdInput.location.coordinates, { lat: 10, lng: 20 });
+  } finally {
+    User.findById = originalFindById;
+    User.findByIdAndUpdate = originalFindByIdAndUpdate;
+    Event.create = originalEventCreate;
+    geocoder.geocodeAddress = originalGeocodeAddress;
   }
 });
 

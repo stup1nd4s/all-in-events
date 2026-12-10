@@ -56,8 +56,14 @@ async function loadEvent(eventId) {
         && Number.isFinite(locationCoordinates.lat)
         && Number.isFinite(locationCoordinates.lng)
         ? [locationCoordinates.lat, locationCoordinates.lng]
-        : [7.0731, 125.6128];
-    initMap(coords, event.location.address);
+        : null;
+    if (coords) {
+        initMap(coords, event.location.address);
+    } else {
+        const mapContainer = document.getElementById('map');
+        mapContainer.textContent = 'Map coordinates are unavailable. Ask the organizer to update this event location.';
+        mapContainer.style.height = 'auto';
+    }
 
     return event;
 }
@@ -184,13 +190,15 @@ function initMap(coordinates, locationName) {
 
         // Add OpenStreetMap tiles
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
             maxZoom: 19
         }).addTo(map);
 
         // Add marker
         const marker = L.marker(coordinates).addTo(map);
-        marker.bindPopup(`<b>${locationName}</b>`).openPopup();
+        const popupContent = document.createElement('b');
+        popupContent.textContent = locationName;
+        marker.bindPopup(popupContent).openPopup();
 
         // Add custom styling to map container
         mapContainer.style.height = '300px';

@@ -5,8 +5,15 @@ const Notification = require('../models/Notification');
 const jwt = require('jsonwebtoken');
 const { GraphQLScalarType } = require('graphql');
 const { PubSub } = require('graphql-subscriptions');
+const geocoder = require('../utils/geocode');
 
 const pubsub = new PubSub();
+
+function hasCoordinates(coordinates) {
+  return coordinates
+    && Number.isFinite(coordinates.lat)
+    && Number.isFinite(coordinates.lng);
+}
 
 // Date scalar type
 const dateScalar = new GraphQLScalarType({
@@ -326,8 +333,14 @@ const resolvers = {
     createEvent: async (_, { input }, { user }) => {
       await requireOrganizer(user, 'create events');
 
+      const location = { ...input.location };
+      if (!hasCoordinates(location.coordinates)) {
+        location.coordinates = await geocoder.geocodeAddress(location.address, location.city);
+      }
+
       const event = await Event.create({
         ...input,
+        location,
         organizer: user.id,
         spotsAvailable: input.totalSpots,
         attendees: []
@@ -347,15 +360,32 @@ const resolvers = {
         throw new Error('Not authorized to update this event');
       }
 
-      if (input.totalSpots !== undefined) {
-        const rsvpCount = (event.attendees || []).length;
-        if (input.totalSpots < rsvpCount) {
-          throw new Error('Total spots cannot be less than the current RSVP count');
+      const eventInput = { ...input };
+      if (input.location) {
+        const location = { ...input.location };
+        const previousLocation = event.location || {};
+        const addressChanged = location.address.trim().toLowerCase()
+          !== (previousLocation.address || '').trim().toLowerCase()
+          || (location.city || '').trim().toLowerCase()
+          !== (previousLocation.city || '').trim().toLowerCase();
+
+        if (!hasCoordinates(location.coordinates)) {
+          location.coordinates = addressChanged || !hasCoordinates(previousLocation.coordinates)
+            ? await geocoder.geocodeAddress(location.address, location.city)
+            : previousLocation.coordinates;
         }
-        event.spotsAvailable = input.totalSpots - rsvpCount;
+        eventInput.location = location;
       }
 
-      Object.assign(event, input);
+      if (eventInput.totalSpots !== undefined) {
+        const rsvpCount = (event.attendees || []).length;
+        if (eventInput.totalSpots < rsvpCount) {
+          throw new Error('Total spots cannot be less than the current RSVP count');
+        }
+        event.spotsAvailable = eventInput.totalSpots - rsvpCount;
+      }
+
+      Object.assign(event, eventInput);
       await event.save();
 
       // Notify all attendees about the update

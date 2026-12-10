@@ -31,6 +31,12 @@ New accounts are regular users by default. A signup can request organizer access
 
 Set `ORGANIZER_ADMIN_EMAIL` in Render to the email address of the trusted approver account. That account can approve requests and promote existing users from the **Manage organizer accounts** menu. Existing accounts without an assigned type are treated as regular users.
 
+## Event map locations
+
+When an organizer creates an event or changes its address, the backend looks up coordinates using the configurable `NOMINATIM_URL` endpoint and stores them with the event. The public event address is sent to OpenStreetMap Nominatim for this lookup. Successful lookups are cached, and requests are serialized with a minimum 1.1-second interval to respect the public service's rate limit. The map displays OpenStreetMap attribution.
+
+The default public Nominatim service is intended for moderate, user-triggered use. Do not use it for autocomplete or scale the backend horizontally without a shared rate limiter; switch `NOMINATIM_URL` to another compatible service or a self-hosted instance if usage grows. See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/).
+
 ## Prerequisites
 
 - Node.js 18+ installed
@@ -57,6 +63,7 @@ Set `ORGANIZER_ADMIN_EMAIL` in Render to the email address of the trusted approv
    MONGO_URI=mongodb://localhost:27017/all-in-events
    JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
    JWT_EXPIRES_IN=7d
+   NOMINATIM_URL=https://nominatim.openstreetmap.org/search
    CLIENT_URL=http://localhost:5500
    ```
 

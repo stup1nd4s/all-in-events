@@ -12,6 +12,8 @@ services:
         value: production
       - key: CLIENT_URL
         value: https://all-in-events.kquiza-220000000967.workers.dev
+      - key: NOMINATIM_URL
+        value: https://nominatim.openstreetmap.org/search
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN

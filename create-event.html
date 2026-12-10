@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Create an Event | All-In Events</title>
-    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -71,6 +71,11 @@
 
                 <label for="eventCityInput">City</label>
                 <input id="eventCityInput">
+                <p class="location-lookup-note">
+                    The public event address is sent to
+                    <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap Nominatim</a>
+                    to place the map pin.
+                </p>
 
                 <div class="form-row">
                     <div>
@@ -97,6 +102,6 @@
     <script src="api-config.js?v=2"></script>
     <script src="api.js?v=4"></script>
     <script src="auth.js?v=4"></script>
-    <script src="create-event.js?v=1"></script>
+    <script src="create-event.js?v=2"></script>
 </body>
 </html>

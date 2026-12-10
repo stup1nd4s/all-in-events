@@ -163,7 +163,7 @@ async function saveEventChanges(submitEvent, originalEvent, form) {
     }
 
     submitButton.disabled = true;
-    status.textContent = '';
+    status.textContent = 'Locating the address and saving changes...';
     try {
         await updateEvent(originalEvent.id, {
             title: values.get('title').trim(),

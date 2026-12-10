@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             const image = document.getElementById('eventImageInput').value.trim();
             if (image) input.image = image;
 
+            status.textContent = 'Locating the address and publishing your event...';
             const createdEvent = await createEvent(input);
             window.location.href = `event-details.html?id=${encodeURIComponent(createdEvent.id)}`;
         } catch (error) {
