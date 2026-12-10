@@ -184,11 +184,12 @@ const resolvers = {
         throw new Error('User already exists with that email or username');
       }
 
-      const user = await User.create({ username, email, password, fullName });
+      const user = new User({ username, email, password, fullName });
       const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
-        expiresIn: process.env.JWT_EXPIRES_IN
+        expiresIn: process.env.JWT_EXPIRES_IN || '7d'
       });
 
+      await user.save();
       return { token, user };
     },
 
@@ -204,7 +205,7 @@ const resolvers = {
       }
 
       const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
-        expiresIn: process.env.JWT_EXPIRES_IN
+        expiresIn: process.env.JWT_EXPIRES_IN || '7d'
       });
 
       return { token, user };

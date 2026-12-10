@@ -14,5 +14,7 @@ services:
         value: https://all-in-events.kquiza-220000000967.workers.dev
       - key: JWT_SECRET
         generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
       - key: MONGO_URI
         sync: false
