@@ -421,6 +421,131 @@ button {
     margin-bottom: 2rem;
 }
 
+.post-composer {
+    margin-bottom: 1.5rem;
+}
+
+.app-form {
+    display: grid;
+    gap: 0.7rem;
+    padding: 1.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+}
+
+.app-form h2 {
+    margin-bottom: 0.25rem;
+}
+
+.app-form label,
+.auth-field {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.app-form input,
+.app-form select,
+.app-form textarea,
+.auth-panel select {
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    background: var(--background);
+}
+
+.app-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.app-form input:focus,
+.app-form select:focus,
+.app-form textarea:focus,
+.auth-panel select:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+}
+
+.form-page,
+.admin-page {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.form-page > p,
+.admin-page > p {
+    color: var(--text-secondary);
+    margin: 0.5rem 0 1.25rem;
+}
+
+.form-page .app-form {
+    margin-top: 1.5rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.form-row > div {
+    display: grid;
+    gap: 0.7rem;
+}
+
+.form-status {
+    min-height: 1.3rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.admin-account-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.admin-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--background);
+}
+
+.admin-account-details {
+    min-width: 0;
+}
+
+.admin-account-details p {
+    overflow-wrap: anywhere;
+}
+
+.admin-account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-account-actions button {
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--radius-sm);
+    background: var(--primary-color);
+    color: #fff;
+    font-weight: 600;
+}
+
+.admin-account-actions button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 .feed-post {
     background: white;
     border-radius: var(--radius-lg);
@@ -896,6 +1021,12 @@ button {
     font-size: 0.95rem;
     box-sizing: border-box;
 }
+.auth-panel select {
+    margin-bottom: 0.75rem;
+}
+.auth-panel .auth-hint {
+    margin: 0.1rem 0 0.75rem;
+}
 .auth-submit {
     width: 100%;
     padding: 0.85rem;
@@ -924,6 +1055,18 @@ button {
 }
 .hidden { display: none !important; }
 
+@media (max-width: 600px) {
+    .form-row,
+    .admin-account {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-account {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
 /* Signed-in state in navbar */
 .btn-signin.btn-user {
     display: flex;
@@ -934,6 +1077,11 @@ button {
     display: flex;
     align-items: center;
     gap: 0.45rem;
+}
+.menu-account-type {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    margin-top: 0.2rem;
 }
 .user-avatar {
     width: 28px;

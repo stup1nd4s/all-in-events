@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Create an Event | All-In Events</title>
+    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <span class="logo-icon">AE</span>
+                <span class="logo-text">All-In Events</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Discover</a>
+                <a href="feed.html" class="nav-link">Feed</a>
+                <button class="btn-signin">Sign In</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <section class="form-page">
+            <h1>Create an event</h1>
+            <p>Publish an event for the All-In Events community.</p>
+            <form id="createEventForm" class="app-form hidden">
+                <label for="eventTitleInput">Event title</label>
+                <input id="eventTitleInput" maxlength="200" required>
+
+                <label for="eventDescriptionInput">Description</label>
+                <textarea id="eventDescriptionInput" maxlength="5000" required></textarea>
+
+                <label for="eventCategoryInput">Category</label>
+                <select id="eventCategoryInput" required>
+                    <option value="music">Music</option>
+                    <option value="sports">Sports</option>
+                    <option value="arts">Arts</option>
+                    <option value="food">Food</option>
+                    <option value="tech">Tech</option>
+                    <option value="business">Business</option>
+                    <option value="health">Health</option>
+                    <option value="education">Education</option>
+                    <option value="social">Social</option>
+                    <option value="outdoor">Outdoor</option>
+                </select>
+
+                <label for="eventDateInput">Date and time</label>
+                <input id="eventDateInput" type="datetime-local" required>
+
+                <div class="form-row">
+                    <div>
+                        <label for="eventStartInput">Start time</label>
+                        <input id="eventStartInput" placeholder="6:00 PM" required>
+                    </div>
+                    <div>
+                        <label for="eventEndInput">End time</label>
+                        <input id="eventEndInput" placeholder="9:00 PM" required>
+                    </div>
+                </div>
+
+                <label for="eventAddressInput">Address</label>
+                <input id="eventAddressInput" required>
+
+                <label for="eventCityInput">City</label>
+                <input id="eventCityInput">
+
+                <div class="form-row">
+                    <div>
+                        <label for="eventPriceInput">Price</label>
+                        <input id="eventPriceInput" value="Free" required>
+                    </div>
+                    <div>
+                        <label for="eventSpotsInput">Available spots</label>
+                        <input id="eventSpotsInput" type="number" min="1" value="50" required>
+                    </div>
+                </div>
+
+                <label for="eventImageInput">Image URL (optional)</label>
+                <input id="eventImageInput" type="url" placeholder="https://example.com/image.jpg">
+
+                <p id="createEventStatus" class="form-status" role="status"></p>
+                <button class="auth-submit" type="submit">Publish event</button>
+            </form>
+        </section>
+    </main>
+
+    <footer class="footer"><p>Built by Kharland Quiza</p></footer>
+
+    <script src="api-config.js?v=2"></script>
+    <script src="api.js?v=4"></script>
+    <script src="auth.js?v=3"></script>
+    <script src="create-event.js?v=1"></script>
+</body>
+</html>

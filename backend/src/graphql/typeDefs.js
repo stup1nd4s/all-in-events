@@ -8,6 +8,9 @@ const typeDefs = gql`
     username: String!
     email: String!
     fullName: String!
+    accountType: String!
+    organizerRequestStatus: String!
+    isOrganizerApprover: Boolean!
     avatar: String
     bio: String
     eventsCreated: [Event!]
@@ -148,6 +151,7 @@ const typeDefs = gql`
     me: User
     user(id: ID!): User
     users(search: String): [User!]!
+    organizerAdminUsers: [User!]!
 
     # Event queries
     events(filters: EventFilters, limit: Int, skip: Int): [Event!]!
@@ -167,8 +171,10 @@ const typeDefs = gql`
 
   type Mutation {
     # Auth mutations
-    signup(username: String!, email: String!, password: String!, fullName: String!): AuthPayload!
+    signup(username: String!, email: String!, password: String!, fullName: String!, requestOrganizer: Boolean = false): AuthPayload!
     login(email: String!, password: String!): AuthPayload!
+    requestOrganizerAccess: User!
+    setUserAccountType(userId: ID!, accountType: String!): User!
 
     # User mutations
     updateProfile(fullName: String, bio: String, avatar: String): User!

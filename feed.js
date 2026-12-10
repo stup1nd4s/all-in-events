@@ -5,8 +5,54 @@ const commentIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 const chevronDown = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
 const chevronUp = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>';
 
+onAuthSuccess = () => window.location.reload();
+
 document.addEventListener('DOMContentLoaded', async function() {
     const container = document.getElementById('feedPosts');
+    const composer = document.getElementById('postComposer');
+    const composerStatus = document.getElementById('postComposerStatus');
+
+    if (isLoggedIn()) {
+        try {
+            const user = await refreshCurrentUser();
+            if (user && user.accountType === 'organizer') {
+                composer.classList.remove('hidden');
+            }
+        } catch (err) {
+            console.error('Failed to load account permissions:', err);
+        }
+    }
+
+    if (composer) {
+        composer.addEventListener('submit', async event => {
+            event.preventDefault();
+            const submitButton = composer.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            composerStatus.textContent = '';
+            try {
+                const user = await refreshCurrentUser();
+                if (!user || user.accountType !== 'organizer') {
+                    throw new Error('Only approved organizers can publish feed posts.');
+                }
+                await createFeedPost({
+                    content: document.getElementById('postContent').value.trim(),
+                    image: document.getElementById('postImage').value.trim() || null
+                });
+                composer.reset();
+                composerStatus.textContent = 'Your post is live.';
+                await loadFeed(container);
+            } catch (err) {
+                composerStatus.textContent = err.message;
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+    }
+
+    await loadFeed(container);
+});
+
+async function loadFeed(container) {
     try {
         const posts = await fetchPosts(30);
         renderPosts(posts, container);
@@ -14,7 +60,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         container.innerHTML = `<div class="feed-posts-loading">Could not load feed.<br><small>${escapeHtml(err.message)}</small></div>`;
         console.error('Failed to load posts:', err);
     }
-});
+}
 
 function renderPosts(posts, container) {
     container.innerHTML = '';
@@ -44,7 +90,7 @@ function renderPosts(posts, container) {
                 </div>
             </div>
             <p class="post-content">${escapeHtml(post.content)}</p>
-            ${post.image ? `<img src="${post.image}" alt="Post" class="post-image" loading="lazy">` : ''}
+            ${post.image ? `<img src="${escapeHtml(post.image)}" alt="Post" class="post-image" loading="lazy">` : ''}
             <div class="post-actions">
                 <button class="post-action like-btn" data-post-id="${post.id}">
                     ${heartIcon}

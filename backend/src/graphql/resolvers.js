@@ -48,6 +48,29 @@ async function createNotification(recipientId, senderId, type, message, eventId 
   return notification;
 }
 
+async function requireOrganizer(authUser, action) {
+  if (!authUser) throw new Error('Not authenticated');
+
+  const account = await User.findById(authUser.id).select('accountType');
+  if (!account || (account.accountType || 'user') !== 'organizer') {
+    throw new Error(`Only approved organizers can ${action}`);
+  }
+}
+
+async function requireOrganizerApprover(authUser) {
+  if (!authUser) throw new Error('Not authenticated');
+
+  const approverEmail = (process.env.ORGANIZER_ADMIN_EMAIL || '').trim().toLowerCase();
+  if (!approverEmail) {
+    throw new Error('Organizer approval is not configured. Set ORGANIZER_ADMIN_EMAIL in the backend environment.');
+  }
+
+  const account = await User.findById(authUser.id).select('email');
+  if (!account || account.email.toLowerCase() !== approverEmail) {
+    throw new Error('Not authorized to manage organizer accounts');
+  }
+}
+
 const resolvers = {
   Date: dateScalar,
 
@@ -81,6 +104,13 @@ const resolvers = {
           }
         : {};
       return await User.find(query).limit(20);
+    },
+
+    organizerAdminUsers: async (_, __, { user }) => {
+      await requireOrganizerApprover(user);
+      return User.find({})
+        .select('username email fullName accountType organizerRequestStatus createdAt')
+        .sort({ createdAt: -1 });
     },
 
     // Event queries
@@ -178,19 +208,59 @@ const resolvers = {
 
   Mutation: {
     // Auth mutations
-    signup: async (_, { username, email, password, fullName }) => {
+    signup: async (_, { username, email, password, fullName, requestOrganizer = false }) => {
       const existingUser = await User.findOne({ $or: [{ email }, { username }] });
       if (existingUser) {
         throw new Error('User already exists with that email or username');
       }
 
-      const user = new User({ username, email, password, fullName });
+      const user = new User({
+        username,
+        email,
+        password,
+        fullName,
+        accountType: 'user',
+        organizerRequestStatus: requestOrganizer ? 'pending' : 'none'
+      });
       const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
         expiresIn: process.env.JWT_EXPIRES_IN || '7d'
       });
 
       await user.save();
       return { token, user };
+    },
+
+    requestOrganizerAccess: async (_, __, { user }) => {
+      if (!user) throw new Error('Not authenticated');
+      const account = await User.findById(user.id);
+      if (!account) throw new Error('User not found');
+      if ((account.accountType || 'user') === 'organizer') {
+        throw new Error('This account is already an organizer');
+      }
+      if (account.organizerRequestStatus === 'pending') {
+        throw new Error('An organizer request is already pending');
+      }
+
+      account.organizerRequestStatus = 'pending';
+      await account.save();
+      return account;
+    },
+
+    setUserAccountType: async (_, { userId, accountType }, { user }) => {
+      await requireOrganizerApprover(user);
+      if (!['user', 'organizer'].includes(accountType)) {
+        throw new Error('Account type must be user or organizer');
+      }
+
+      const target = await User.findById(userId);
+      if (!target) throw new Error('User not found');
+
+      target.accountType = accountType;
+      target.organizerRequestStatus = accountType === 'organizer'
+        ? 'approved'
+        : target.organizerRequestStatus === 'pending' ? 'rejected' : 'none';
+      await target.save();
+      return target;
     },
 
     login: async (_, { email, password }) => {
@@ -254,7 +324,7 @@ const resolvers = {
 
     // Event mutations
     createEvent: async (_, { input }, { user }) => {
-      if (!user) throw new Error('Not authenticated');
+      await requireOrganizer(user, 'create events');
 
       const event = await Event.create({
         ...input,
@@ -269,7 +339,7 @@ const resolvers = {
     },
 
     updateEvent: async (_, { id, input }, { user }) => {
-      if (!user) throw new Error('Not authenticated');
+      await requireOrganizer(user, 'manage events');
 
       const event = await Event.findById(id);
       if (!event) throw new Error('Event not found');
@@ -297,7 +367,7 @@ const resolvers = {
     },
 
     deleteEvent: async (_, { id }, { user }) => {
-      if (!user) throw new Error('Not authenticated');
+      await requireOrganizer(user, 'manage events');
 
       const event = await Event.findById(id);
       if (!event) throw new Error('Event not found');
@@ -354,7 +424,7 @@ const resolvers = {
 
     // Post mutations
     createPost: async (_, { input }, { user }) => {
-      if (!user) throw new Error('Not authenticated');
+      await requireOrganizer(user, 'create feed posts');
 
       const post = await Post.create({
         ...input,
@@ -371,7 +441,7 @@ const resolvers = {
     },
 
     deletePost: async (_, { id }, { user }) => {
-      if (!user) throw new Error('Not authenticated');
+      await requireOrganizer(user, 'manage feed posts');
 
       const post = await Post.findById(id);
       if (!post) throw new Error('Post not found');
@@ -522,7 +592,18 @@ const resolvers = {
 
   // Field resolvers
   User: {
-    id: (user) => (user.id || (user._id ? user._id.toString() : null))
+    id: (user) => (user.id || (user._id ? user._id.toString() : null)),
+    accountType: (user) => user.accountType || 'user',
+    organizerRequestStatus: (user) => user.organizerRequestStatus
+      || (user.accountType === 'organizer' ? 'approved' : 'none'),
+    isOrganizerApprover: (user, _, { user: authUser }) => {
+      const configuredEmail = (process.env.ORGANIZER_ADMIN_EMAIL || '').trim().toLowerCase();
+      const userId = user.id || (user._id && user._id.toString());
+      return !!configuredEmail
+        && !!authUser
+        && authUser.id === userId
+        && (user.email || '').toLowerCase() === configuredEmail;
+    }
   },
   Event: {
     id: (event) => (event.id || (event._id ? event._id.toString() : null))

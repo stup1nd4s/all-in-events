@@ -157,6 +157,70 @@ async function fetchPosts(limit = 20) {
     return data.posts;
 }
 
+async function createFeedPost(input) {
+    const data = await graphql(
+        `mutation ($input: CreatePostInput!) {
+            createPost(input: $input) {
+                id content image createdAt
+                author { fullName avatar }
+                event { title }
+                likes { id }
+                comments { id author { fullName } content createdAt }
+                likesCount commentsCount
+            }
+        }`,
+        { input },
+        getToken()
+    );
+    return data.createPost;
+}
+
+async function createEvent(input) {
+    const data = await graphql(
+        `mutation ($input: CreateEventInput!) {
+            createEvent(input: $input) { id title }
+        }`,
+        { input },
+        getToken()
+    );
+    return data.createEvent;
+}
+
+async function fetchOrganizerAdminUsers() {
+    const data = await graphql(
+        `{ organizerAdminUsers { id username email fullName accountType organizerRequestStatus createdAt } }`,
+        {},
+        getToken()
+    );
+    return data.organizerAdminUsers;
+}
+
+async function setUserAccountType(userId, accountType) {
+    const data = await graphql(
+        `mutation ($userId: ID!, $accountType: String!) {
+            setUserAccountType(userId: $userId, accountType: $accountType) {
+                id username email fullName accountType organizerRequestStatus createdAt
+            }
+        }`,
+        { userId, accountType },
+        getToken()
+    );
+    return data.setUserAccountType;
+}
+
+async function requestOrganizerAccess() {
+    const data = await graphql(
+        `mutation {
+            requestOrganizerAccess {
+                id accountType organizerRequestStatus
+            }
+        }`,
+        {},
+        getToken()
+    );
+    return data.requestOrganizerAccess;
+}
+
 // Format a GraphQL Date (unix ms) into a readable date
 function formatEventDate(ms) {
     return new Date(ms).toLocaleDateString('en-US', {

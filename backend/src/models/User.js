@@ -26,6 +26,16 @@ const userSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  accountType: {
+    type: String,
+    enum: ['user', 'organizer'],
+    default: 'user'
+  },
+  organizerRequestStatus: {
+    type: String,
+    enum: ['none', 'pending', 'approved', 'rejected'],
+    default: 'none'
+  },
   avatar: {
     type: String,
     default: null

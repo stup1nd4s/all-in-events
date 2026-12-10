@@ -116,7 +116,7 @@ function renderEvents(events) {
 
         card.innerHTML = `
             <div class="event-image">
-                <img src="${event.image}" alt="${escapeHtml(event.title)}" loading="lazy">
+                <img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.title)}" loading="lazy">
                 <div class="event-badges">
                     <span class="event-category">${escapeHtml(event.category)}</span>
                 </div>

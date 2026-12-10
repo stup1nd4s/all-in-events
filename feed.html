@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Feed | All-In Events</title>
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -53,6 +53,16 @@
         <div class="feed-container">
             <h1 class="feed-title">Feed</h1>
 
+            <form id="postComposer" class="app-form post-composer hidden">
+                <h2>Share an update</h2>
+                <label for="postContent">Post</label>
+                <textarea id="postContent" maxlength="5000" required placeholder="Share event news with the community"></textarea>
+                <label for="postImage">Image URL (optional)</label>
+                <input id="postImage" type="url" placeholder="https://example.com/image.jpg">
+                <p id="postComposerStatus" class="form-status" role="status"></p>
+                <button class="auth-submit" type="submit">Publish post</button>
+            </form>
+
             <div id="feedPosts">
                 <div class="feed-posts-loading">Loading feed...</div>
             </div>
@@ -65,8 +75,8 @@
     </footer>
 
     <script src="api-config.js?v=2"></script>
-    <script src="api.js?v=3"></script>
-    <script src="auth.js?v=2"></script>
-    <script src="feed.js?v=2"></script>
+    <script src="api.js?v=4"></script>
+    <script src="auth.js?v=3"></script>
+    <script src="feed.js?v=3"></script>
 </body>
 </html>

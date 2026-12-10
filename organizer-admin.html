@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Manage Organizers | All-In Events</title>
+    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <span class="logo-icon">AE</span>
+                <span class="logo-text">All-In Events</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Discover</a>
+                <a href="feed.html" class="nav-link">Feed</a>
+                <button class="btn-signin">Sign In</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <section class="admin-page">
+            <h1>Manage accounts</h1>
+            <p>Review organizer requests or promote existing accounts.</p>
+            <p id="organizerAdminStatus" class="form-status" role="status">Loading accounts...</p>
+            <div id="organizerAdminUsers" class="admin-account-list"></div>
+        </section>
+    </main>
+
+    <footer class="footer"><p>Built by Kharland Quiza</p></footer>
+
+    <script src="api-config.js?v=2"></script>
+    <script src="api.js?v=4"></script>
+    <script src="auth.js?v=3"></script>
+    <script src="organizer-admin.js?v=1"></script>
+</body>
+</html>

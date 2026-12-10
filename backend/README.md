@@ -25,6 +25,12 @@ GraphQL API backend for the All-In Events platform. Built with Node.js, Express,
 - **Security**: Helmet, CORS
 - **Dev Tools**: Nodemon for hot reload
 
+## Account Types
+
+New accounts are regular users by default. A signup can request organizer access, but the account remains a user until the configured approver accepts the request. Approved organizers can create events and publish feed posts; all signed-in users can RSVP, like, and comment.
+
+Set `ORGANIZER_ADMIN_EMAIL` in Render to the email address of the trusted approver account. That account can approve requests and promote existing users from the **Manage organizer accounts** menu. Existing accounts without an assigned type are treated as regular users.
+
 ## Prerequisites
 
 - Node.js 18+ installed
@@ -507,6 +513,7 @@ backend/
 | `MONGO_URI` | MongoDB connection string | mongodb://localhost:27017/all-in-events |
 | `JWT_SECRET` | Secret key for JWT signing | (required) |
 | `JWT_EXPIRES_IN` | JWT expiration time | 7d |
+| `ORGANIZER_ADMIN_EMAIL` | Email allowed to approve organizer access and manage account types | unset |
 | `CLIENT_URL` | Frontend URL for CORS | http://localhost:3000 |
 
 ## Security Best Practices
@@ -569,9 +576,10 @@ The repository includes a root-level `render.yaml` Blueprint for this API.
 1. In Render, choose **New → Blueprint** and connect this GitHub repository.
 2. Render will create the `all-in-events-api` web service from the `backend` directory.
 3. In the service's environment settings, set `MONGO_URI` to your MongoDB Atlas connection string. Keep this secret in Render; never commit it.
-4. Deploy and wait for `GET /health` to return `{"status":"ok",...}`.
-5. Copy the Render service's HTTPS URL and set `window.ALL_IN_EVENTS_API_URL` in the root `api-config.js` to its GraphQL endpoint, for example `https://all-in-events-api.onrender.com/graphql`.
-6. Deploy the frontend to Cloudflare again.
+4. Set `ORGANIZER_ADMIN_EMAIL` to the email of the trusted account that will approve organizer requests.
+5. Deploy and wait for `GET /health` to return `{"status":"ok",...}`.
+6. Copy the Render service's HTTPS URL and set `window.ALL_IN_EVENTS_API_URL` in the root `api-config.js` to its GraphQL endpoint, for example `https://all-in-events-api.onrender.com/graphql`.
+7. Deploy the frontend to Cloudflare again.
 
 The Cloudflare frontend must use a public HTTPS API URL. `localhost` only refers to the visitor's own device, so the frontend intentionally uses localhost only when opened on a local development hostname.
 

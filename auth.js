@@ -3,6 +3,7 @@
 
 const AUTH_KEY = 'allinevents_token';
 const USER_KEY = 'allinevents_user';
+let currentUserRefreshPromise = null;
 
 function getToken() { return localStorage.getItem(AUTH_KEY); }
 
@@ -16,6 +17,7 @@ function isLoggedIn() { return !!getToken(); }
 function clearSession() {
     localStorage.removeItem(AUTH_KEY);
     localStorage.removeItem(USER_KEY);
+    currentUserRefreshPromise = null;
 }
 
 async function login(email, password) {
@@ -23,29 +25,54 @@ async function login(email, password) {
         `mutation ($email: String!, $password: String!) {
             login(email: $email, password: $password) {
                 token
-                user { id username fullName email avatar }
+                user { id username fullName email avatar accountType organizerRequestStatus isOrganizerApprover }
             }
         }`,
         { email, password }
     );
     localStorage.setItem(AUTH_KEY, data.login.token);
     localStorage.setItem(USER_KEY, JSON.stringify(data.login.user));
+    currentUserRefreshPromise = null;
     return data.login.user;
 }
 
-async function signup(username, email, password, fullName) {
+async function signup(username, email, password, fullName, requestOrganizer) {
     const data = await graphql(
-        `mutation ($username: String!, $email: String!, $password: String!, $fullName: String!) {
-            signup(username: $username, email: $email, password: $password, fullName: $fullName) {
+        `mutation ($username: String!, $email: String!, $password: String!, $fullName: String!, $requestOrganizer: Boolean!) {
+            signup(username: $username, email: $email, password: $password, fullName: $fullName, requestOrganizer: $requestOrganizer) {
                 token
-                user { id username fullName email avatar }
+                user { id username fullName email avatar accountType organizerRequestStatus isOrganizerApprover }
             }
         }`,
-        { username, email, password, fullName }
+        { username, email, password, fullName, requestOrganizer }
     );
     localStorage.setItem(AUTH_KEY, data.signup.token);
     localStorage.setItem(USER_KEY, JSON.stringify(data.signup.user));
+    currentUserRefreshPromise = null;
     return data.signup.user;
+}
+
+function refreshCurrentUser() {
+    if (!isLoggedIn()) return Promise.resolve(null);
+    if (!currentUserRefreshPromise) {
+        currentUserRefreshPromise = graphql(
+            `{ me { id username fullName email avatar accountType organizerRequestStatus isOrganizerApprover } }`,
+            {},
+            getToken()
+        ).then(data => {
+            if (!data.me) {
+                clearSession();
+                updateAuthButtons();
+                return null;
+            }
+            localStorage.setItem(USER_KEY, JSON.stringify(data.me));
+            updateAuthButtons();
+            return data.me;
+        }).finally(() => {
+            currentUserRefreshPromise = null;
+        });
+    }
+    return currentUserRefreshPromise;
 }
 
 // Inject the modal into the page (idempotent)
@@ -74,10 +101,16 @@ function ensureAuthModal() {
                 <input type="text" id="signupFullName" placeholder="Full name">
                 <input type="email" id="signupEmail" placeholder="Email" autocomplete="email">
                 <input type="password" id="signupPassword" placeholder="Password (min 6 chars)" minlength="6">
+                <label class="auth-field" for="signupAccountType">Account type</label>
+                <select id="signupAccountType">
+                    <option value="user">User</option>
+                    <option value="organizer">Request organizer access</option>
+                </select>
+                <p class="auth-hint">Organizer access requires approval.</p>
                 <button class="auth-submit" id="signupSubmit">Create Account</button>
             </div>
             <p class="auth-error hidden" id="authError"></p>
-            <p class="auth-hint">Demo account: sarah@example.com / password123</p>
+            <p class="auth-hint">Use your registered email and password to sign in.</p>
         </div>
     `;
     document.body.appendChild(modal);
@@ -123,9 +156,11 @@ function ensureAuthModal() {
                     document.getElementById('signupUsername').value.trim(),
                     document.getElementById('signupEmail').value.trim(),
                     document.getElementById('signupPassword').value,
-                    document.getElementById('signupFullName').value.trim()
+                    document.getElementById('signupFullName').value.trim(),
+                    document.getElementById('signupAccountType').value === 'organizer'
                 );
             }
+            user = await refreshCurrentUser() || user;
             close();
             updateAuthButtons();
             onAuthSuccess(user);
@@ -164,6 +199,8 @@ function hideAuthError() {
 // Build the user menu (dropdown) next to a signed-in button
 function buildUserMenu(btn) {
     const user = getCurrentUser();
+    const accountType = user.accountType || 'user';
+    const organizerStatus = user.organizerRequestStatus || 'none';
     const menu = document.createElement('div');
     menu.className = 'user-menu';
     menu.innerHTML = `
@@ -172,8 +209,12 @@ function buildUserMenu(btn) {
             <div>
                 <p class="menu-name">${escapeHtml(user.fullName || user.username)}</p>
                 <p class="menu-email">${escapeHtml(user.email || '')}</p>
+                <p class="menu-account-type">${accountType === 'organizer' ? 'Organizer' : 'User'}${organizerStatus === 'pending' ? ' · Organizer request pending' : ''}</p>
             </div>
         </div>
+        ${accountType === 'organizer' ? '<button class="menu-item" data-action="create-event">Create an event</button>' : ''}
+        ${accountType !== 'organizer' && organizerStatus !== 'pending' ? '<button class="menu-item" data-action="request-organizer">Request organizer access</button>' : ''}
+        ${user.isOrganizerApprover ? '<button class="menu-item" data-action="manage-organizers">Manage organizer accounts</button>' : ''}
         <button class="menu-item" data-action="profile">${profileIcon} My Profile</button>
         <div class="menu-item menu-item-active" id="menuProfileDetails" style="display:none;"></div>
         <div class="menu-separator"></div>
@@ -205,6 +246,36 @@ function buildUserMenu(btn) {
         closeMenu();
         showAuthModal();
     });
+
+    const createEventButton = menu.querySelector('[data-action="create-event"]');
+    if (createEventButton) {
+        createEventButton.addEventListener('click', () => {
+            window.location.href = 'create-event.html';
+        });
+    }
+
+    const requestOrganizerButton = menu.querySelector('[data-action="request-organizer"]');
+    if (requestOrganizerButton) {
+        requestOrganizerButton.addEventListener('click', async () => {
+            requestOrganizerButton.disabled = true;
+            try {
+                await requestOrganizerAccess();
+                currentUserRefreshPromise = null;
+                await refreshCurrentUser();
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                closeMenu();
+            }
+        });
+    }
+
+    const manageOrganizersButton = menu.querySelector('[data-action="manage-organizers"]');
+    if (manageOrganizersButton) {
+        manageOrganizersButton.addEventListener('click', () => {
+            window.location.href = 'organizer-admin.html';
+        });
+    }
 
     // My profile -> fetch and show a mini profile card
     menu.querySelector('[data-action="profile"]').addEventListener('click', async () => {
@@ -303,7 +374,14 @@ function toggleUserMenu(btn) {
     }
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
+    if (isLoggedIn()) {
+        try {
+            await refreshCurrentUser();
+        } catch (error) {
+            console.error('Failed to refresh the signed-in user:', error);
+        }
+    }
     updateAuthButtons();
     document.querySelectorAll('.btn-signin').forEach(btn => {
         btn.addEventListener('click', function(e) {
