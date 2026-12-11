@@ -1,5 +1,7 @@
 const CACHE = new Map();
+const NEGATIVE_CACHE = new Map();
 const CACHE_LIMIT = 1000;
+const NEGATIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 const REQUEST_INTERVAL_MS = 1100;
 
 let lastRequestAt = 0;
@@ -48,7 +50,14 @@ async function requestNominatim(url) {
 async function geocodeAddress(address, city) {
   const query = normalizeQuery(address, city);
   const cacheKey = query.toLowerCase();
-  if (CACHE.has(cacheKey)) return { ...CACHE.get(cacheKey) };
+  if (CACHE.has(cacheKey)) {
+    return { ...CACHE.get(cacheKey) };
+  }
+  const negativeCacheTime = NEGATIVE_CACHE.get(cacheKey);
+  if (negativeCacheTime && Date.now() - negativeCacheTime < NEGATIVE_CACHE_TTL_MS) {
+    return null;
+  }
+  NEGATIVE_CACHE.delete(cacheKey);
 
   const endpoint = process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org/search';
   const url = new URL(endpoint);
@@ -75,7 +84,11 @@ async function geocodeAddress(address, city) {
 
   const results = await response.json();
   if (!results.length) {
-    throw new Error('No map location matched this address. Check the address and city and try again.');
+    if (NEGATIVE_CACHE.size >= CACHE_LIMIT) {
+      NEGATIVE_CACHE.delete(NEGATIVE_CACHE.keys().next().value);
+    }
+    NEGATIVE_CACHE.set(cacheKey, Date.now());
+    return null;
   }
 
   const coordinates = {
@@ -88,6 +101,7 @@ async function geocodeAddress(address, city) {
   }
 
   if (CACHE.size >= CACHE_LIMIT) CACHE.delete(CACHE.keys().next().value);
+  NEGATIVE_CACHE.delete(cacheKey);
   CACHE.set(cacheKey, coordinates);
   return { ...coordinates };
 }

@@ -166,6 +166,43 @@ test('creating an event stores geocoded coordinates', async () => {
   }
 });
 
+test('creating an event without a geocoding match still saves without a pin', async () => {
+  const originalFindById = User.findById;
+  const originalFindByIdAndUpdate = User.findByIdAndUpdate;
+  const originalEventCreate = Event.create;
+  const originalGeocodeAddress = geocoder.geocodeAddress;
+  let createdInput;
+  User.findById = () => ({
+    select: async () => ({ accountType: 'organizer' })
+  });
+  User.findByIdAndUpdate = async () => null;
+  Event.create = async input => {
+    createdInput = input;
+    return { id: 'unmatched-event', ...input, populate: async function() { return this; } };
+  };
+  geocoder.geocodeAddress = async () => null;
+
+  try {
+    await resolvers.Mutation.createEvent(
+      null,
+      {
+        input: {
+          title: 'Unmatched event',
+          totalSpots: 10,
+          location: { address: 'Unlisted venue', city: 'Example City' }
+        }
+      },
+      { user: { id: 'organizer-id' } }
+    );
+    assert.equal(createdInput.location.coordinates, null);
+  } finally {
+    User.findById = originalFindById;
+    User.findByIdAndUpdate = originalFindByIdAndUpdate;
+    Event.create = originalEventCreate;
+    geocoder.geocodeAddress = originalGeocodeAddress;
+  }
+});
+
 test('updating event capacity preserves current RSVPs', async () => {
   const originalFindById = User.findById;
   const originalEventFindById = Event.findById;

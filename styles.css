@@ -1521,6 +1521,18 @@ button {
     display: grid;
     gap: 0.4rem;
 }
+.location-picker-note {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+.dashboard-location-map {
+    height: 280px;
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    z-index: 0;
+}
 .dashboard-edit-actions {
     align-items: center;
 }

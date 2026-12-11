@@ -191,7 +191,7 @@ async function fetchMyEvents() {
         `{
             myEvents {
                 id title description category image
-                location { address city }
+                location { address city coordinates { lat lng } }
                 date startTime endTime price totalSpots spotsAvailable status
                 attendees { id }
             }
@@ -205,7 +205,10 @@ async function fetchMyEvents() {
 async function updateEvent(id, input) {
     const data = await graphql(
         `mutation ($id: ID!, $input: UpdateEventInput!) {
-            updateEvent(id: $id, input: $input) { id }
+            updateEvent(id: $id, input: $input) {
+                id
+                location { coordinates { lat lng } }
+            }
         }`,
         { id, input },
         getToken()

@@ -37,19 +37,24 @@ test('geocodes and caches a public event address', async () => {
   }
 });
 
-test('unmatched addresses fail instead of returning a fallback pin', async () => {
+test('unmatched addresses return no pin and cache the miss', async () => {
   const originalFetch = global.fetch;
+  let requests = 0;
   global.fetch = async () => ({
     ok: true,
     status: 200,
-    json: async () => []
+    json: async () => {
+      requests += 1;
+      return [];
+    }
   });
 
   try {
-    await assert.rejects(
-      geocodeAddress('Unique nonexistent venue 732', 'Nowhere City'),
-      /No map location matched this address/
-    );
+    const first = await geocodeAddress('Unique nonexistent venue 732', 'Nowhere City');
+    const cached = await geocodeAddress('Unique nonexistent venue 732', 'Nowhere City');
+    assert.equal(first, null);
+    assert.equal(cached, null);
+    assert.equal(requests, 1);
   } finally {
     global.fetch = originalFetch;
   }

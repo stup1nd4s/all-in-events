@@ -69,6 +69,10 @@ function createEventCard(event) {
     const fillRate = capacity ? Math.min(100, Math.round(rsvpCount / capacity * 100)) : 0;
     const location = [event.location.address, event.location.city].filter(Boolean).join(', ');
     const image = event.image || 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&h=400&fit=crop';
+    const coordinates = event.location.coordinates;
+    const hasCoordinates = coordinates
+        && Number.isFinite(coordinates.lat)
+        && Number.isFinite(coordinates.lng);
 
     card.innerHTML = `
         <img class="dashboard-event-image" src="${escapeHtml(image)}" alt="" loading="lazy">
@@ -108,6 +112,12 @@ function createEventCard(event) {
                 </div>
                 <label>Address<input name="address" value="${escapeHtml(event.location.address)}" required></label>
                 <label>City<input name="city" value="${escapeHtml(event.location.city || '')}"></label>
+                <p class="location-picker-note">If the address lookup misses this venue, click the map or drag the pin to its exact location.</p>
+                <div class="form-row">
+                    <label>Latitude<input name="latitude" type="number" step="any" min="-90" max="90" value="${hasCoordinates ? coordinates.lat : ''}"></label>
+                    <label>Longitude<input name="longitude" type="number" step="any" min="-180" max="180" value="${hasCoordinates ? coordinates.lng : ''}"></label>
+                </div>
+                <div class="dashboard-location-map" aria-label="Click the map to set the event pin"></div>
                 <div class="form-row">
                     <label>Price<input name="price" value="${escapeHtml(event.price || 'Free')}" required></label>
                     <label>Total spots<input name="totalSpots" type="number" min="${rsvpCount}" value="${capacity}" required></label>
@@ -123,16 +133,113 @@ function createEventCard(event) {
     `;
 
     const editForm = card.querySelector('.dashboard-edit-form');
+    let locationMap;
+    let locationMarker;
+    let locationPicker;
     card.querySelector('[data-action="edit"]').addEventListener('click', () => {
         editForm.classList.toggle('hidden');
+        if (!editForm.classList.contains('hidden')) {
+            if (!locationMap) {
+                locationPicker = initializeLocationMap(editForm, event, point => {
+                    editForm.elements.latitude.value = point.lat.toFixed(6);
+                    editForm.elements.longitude.value = point.lng.toFixed(6);
+                }, marker => {
+                    locationMarker = marker;
+                }, () => {
+                    locationMarker = null;
+                });
+                locationMap = locationPicker.map;
+            }
+            requestAnimationFrame(() => locationMap.invalidateSize());
+        }
     });
     card.querySelector('[data-action="cancel-edit"]').addEventListener('click', () => {
         editForm.classList.add('hidden');
     });
     editForm.addEventListener('submit', eventSubmit => saveEventChanges(eventSubmit, event, editForm));
+    editForm.elements.latitude.addEventListener('change', () => updateLocationMarker());
+    editForm.elements.longitude.addEventListener('change', () => updateLocationMarker());
     card.querySelector('[data-action="delete"]').addEventListener('click', () => removeEvent(event));
 
+    function updateLocationMarker() {
+        const latitudeText = editForm.elements.latitude.value.trim();
+        const longitudeText = editForm.elements.longitude.value.trim();
+        if (!latitudeText || !longitudeText) {
+            if (locationPicker) locationPicker.clearMarker();
+            return;
+        }
+        if (!window.L || !locationMap) return;
+
+        const latitude = Number(latitudeText);
+        const longitude = Number(longitudeText);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
+            || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
+
+        const point = [latitude, longitude];
+        if (!locationMarker) {
+            locationMarker = L.marker(point, { draggable: true }).addTo(locationMap);
+            locationMarker.on('dragend', () => {
+                const markerPoint = locationMarker.getLatLng();
+                editForm.elements.latitude.value = markerPoint.lat.toFixed(6);
+                editForm.elements.longitude.value = markerPoint.lng.toFixed(6);
+            });
+        } else {
+            locationMarker.setLatLng(point);
+        }
+        locationMap.setView(point, Math.max(locationMap.getZoom(), 15));
+    }
+
     return card;
+}
+
+function initializeLocationMap(form, event, onPlaceMarker, onCreateMarker, onRemoveMarker) {
+    if (!window.L) {
+        form.querySelector('.location-picker-note').textContent =
+            'Map picker unavailable. Enter latitude and longitude manually, or leave them blank to retry address lookup.';
+        return { map: { invalidateSize() {} }, clearMarker() {} };
+    }
+
+    const savedCoordinates = event.location.coordinates;
+    const hasCoordinates = savedCoordinates
+        && Number.isFinite(savedCoordinates.lat)
+        && Number.isFinite(savedCoordinates.lng);
+    const isDavao = /davao/i.test(event.location.city || '');
+    const initialCenter = hasCoordinates
+        ? [savedCoordinates.lat, savedCoordinates.lng]
+        : isDavao ? [7.0731, 125.6128] : [0, 0];
+    const map = L.map(form.querySelector('.dashboard-location-map')).setView(
+        initialCenter,
+        hasCoordinates ? 16 : isDavao ? 13 : 2
+    );
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+        maxZoom: 19
+    }).addTo(map);
+
+    let marker;
+    const placeMarker = point => {
+        if (!marker) {
+            marker = L.marker(point, { draggable: true }).addTo(map);
+            marker.on('dragend', () => onPlaceMarker(marker.getLatLng()));
+            onCreateMarker(marker);
+        } else {
+            marker.setLatLng(point);
+        }
+        onPlaceMarker(point);
+    };
+
+    if (hasCoordinates) placeMarker(initialCenter);
+    map.on('click', eventClick => placeMarker(eventClick.latlng));
+    return {
+        map,
+        clearMarker() {
+            if (marker) {
+                map.removeLayer(marker);
+                marker = null;
+            }
+            onRemoveMarker();
+        }
+    };
 }
 
 function renderCategoryOptions(selectedCategory) {
@@ -157,30 +264,50 @@ async function saveEventChanges(submitEvent, originalEvent, form) {
     const status = form.querySelector('.form-status');
     const values = new FormData(form);
     const totalSpots = Number(values.get('totalSpots'));
+    const latitudeValue = values.get('latitude').trim();
+    const longitudeValue = values.get('longitude').trim();
     if (!Number.isInteger(totalSpots) || totalSpots < (originalEvent.attendees || []).length) {
         status.textContent = 'Total spots cannot be less than the current RSVP count.';
         return;
     }
+    if ((latitudeValue && !longitudeValue) || (!latitudeValue && longitudeValue)) {
+        status.textContent = 'Enter both map coordinates, or leave both blank for address lookup.';
+        return;
+    }
+
+    const location = {
+        address: values.get('address').trim(),
+        city: values.get('city').trim()
+    };
+    if (latitudeValue && longitudeValue) {
+        location.coordinates = {
+            lat: Number(latitudeValue),
+            lng: Number(longitudeValue)
+        };
+    }
 
     submitButton.disabled = true;
-    status.textContent = 'Locating the address and saving changes...';
+    status.textContent = latitudeValue
+        ? 'Saving your event and map pin...'
+        : 'Looking up the address and saving changes...';
     try {
-        await updateEvent(originalEvent.id, {
+        const updatedEvent = await updateEvent(originalEvent.id, {
             title: values.get('title').trim(),
             description: values.get('description').trim(),
             category: values.get('category'),
             date: new Date(values.get('date')).toISOString(),
             startTime: values.get('startTime').trim(),
             endTime: values.get('endTime').trim(),
-            location: {
-                address: values.get('address').trim(),
-                city: values.get('city').trim()
-            },
+            location,
             price: values.get('price').trim(),
             totalSpots,
             image: values.get('image').trim() || null
         });
         await loadOrganizerDashboard();
+        if (!updatedEvent.location.coordinates) {
+            document.getElementById('organizerDashboardStatus').textContent =
+                'Event saved, but no pin was found. Edit again and click the map or enter coordinates.';
+        }
     } catch (error) {
         status.textContent = error.message;
         submitButton.disabled = false;

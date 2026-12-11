@@ -33,7 +33,7 @@ Set `ORGANIZER_ADMIN_EMAIL` in Render to the email address of the trusted approv
 
 ## Event map locations
 
-When an organizer creates an event or changes its address, the backend looks up coordinates using the configurable `NOMINATIM_URL` endpoint and stores them with the event. The public event address is sent to OpenStreetMap Nominatim for this lookup. Successful lookups are cached, and requests are serialized with a minimum 1.1-second interval to respect the public service's rate limit. The map displays OpenStreetMap attribution.
+When an organizer creates an event or changes its address, the backend looks up coordinates using the configurable `NOMINATIM_URL` endpoint and stores them with the event. The public event address is sent to OpenStreetMap Nominatim for this lookup. Successful lookups are cached, and requests are serialized with a minimum 1.1-second interval to respect the public service's rate limit. Unmatched addresses can still be saved; organizers can place the exact pin in the event editor on the dashboard. Unmatched lookups are cached for five minutes. The map displays OpenStreetMap attribution.
 
 The default public Nominatim service is intended for moderate, user-triggered use. Do not use it for autocomplete or scale the backend horizontally without a shared rate limiter; switch `NOMINATIM_URL` to another compatible service or a self-hosted instance if usage grows. See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/).
 

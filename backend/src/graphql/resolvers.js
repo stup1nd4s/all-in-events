@@ -374,6 +374,7 @@ const resolvers = {
             ? await geocoder.geocodeAddress(location.address, location.city)
             : previousLocation.coordinates;
         }
+        if (!hasCoordinates(location.coordinates)) location.coordinates = null;
         eventInput.location = location;
       }
 
