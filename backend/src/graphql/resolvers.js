@@ -2,10 +2,12 @@ const User = require('../models/User');
 const Event = require('../models/Event');
 const Post = require('../models/Post');
 const Notification = require('../models/Notification');
+const Story = require('../models/Story');
 const jwt = require('jsonwebtoken');
 const { GraphQLScalarType } = require('graphql');
 const { PubSub } = require('graphql-subscriptions');
 const geocoder = require('../utils/geocode');
+const { sendPushToUser } = require('../utils/pushNotifications');
 
 const pubsub = new PubSub();
 
@@ -34,17 +36,18 @@ const dateScalar = new GraphQLScalarType({
 });
 
 // Helper function to create notification
-async function createNotification(recipientId, senderId, type, message, eventId = null, postId = null) {
+async function createNotification(recipientId, senderId, type, message, eventId = null, postId = null, storyId = null) {
   const notification = await Notification.create({
     recipient: recipientId,
     sender: senderId,
     type,
     message,
     event: eventId,
-    post: postId
+    post: postId,
+    story: storyId
   });
   
-  await notification.populate(['sender', 'event', 'post']);
+  await notification.populate(['sender', 'event', 'post', 'story']);
   
   // Publish notification for real-time updates
   pubsub.publish('NOTIFICATION_ADDED', {
@@ -52,6 +55,22 @@ async function createNotification(recipientId, senderId, type, message, eventId 
     userId: recipientId.toString()
   });
   
+  if (['event_story', 'story_featured', 'event_update'].includes(type)) {
+    try {
+      await sendPushToUser(recipientId, {
+        title: type === 'story_featured' ? 'Your story was featured' : 'All-In Events',
+        body: message,
+        url: eventId ? `event-details.html?id=${encodeURIComponent(eventId.toString())}` : '.'
+      });
+    } catch (error) {
+      console.error('Could not send Web Push notification:', {
+        recipientId: recipientId.toString(),
+        type,
+        message: error.message
+      });
+    }
+  }
+
   return notification;
 }
 
@@ -167,6 +186,18 @@ const resolvers = {
         .populate('attendees');
     },
 
+    storiesForEvent: async (_, { eventId, limit = 100, skip = 0 }) => {
+      const event = await Event.findById(eventId).select('_id');
+      if (!event) throw new Error('Event not found');
+      return await Story.find({ event: eventId, expiresAt: { $gt: new Date() } })
+        .sort({ featuredAt: -1, createdAt: -1, _id: -1 })
+        .limit(Math.min(Math.max(limit, 1), 100))
+        .skip(Math.max(skip, 0))
+        .populate('author')
+        .populate({ path: 'event', populate: 'organizer' })
+        .populate('featuredBy');
+    },
+
     // Post queries
     posts: async (_, { limit = 20, skip = 0 }) => {
       return await Post.find()
@@ -175,6 +206,7 @@ const resolvers = {
         .skip(skip)
         .populate('author')
         .populate('event')
+        .populate({ path: 'story', populate: ['author', { path: 'event', populate: 'organizer' }, 'featuredBy'] })
         .populate('likes')
         .populate('comments.author');
     },
@@ -183,6 +215,7 @@ const resolvers = {
       return await Post.findById(id)
         .populate('author')
         .populate('event')
+        .populate({ path: 'story', populate: ['author', { path: 'event', populate: 'organizer' }, 'featuredBy'] })
         .populate('likes')
         .populate('comments.author');
     },
@@ -192,6 +225,7 @@ const resolvers = {
         .sort({ createdAt: -1 })
         .populate('author')
         .populate('event')
+        .populate({ path: 'story', populate: ['author', { path: 'event', populate: 'organizer' }, 'featuredBy'] })
         .populate('likes')
         .populate('comments.author');
     },
@@ -204,7 +238,8 @@ const resolvers = {
         .limit(limit)
         .populate('sender')
         .populate('event')
-        .populate('post');
+        .populate('post')
+        .populate('story');
     },
 
     unreadNotificationsCount: async (_, __, { user }) => {
@@ -389,10 +424,15 @@ const resolvers = {
       Object.assign(event, eventInput);
       await event.save();
 
-      // Notify all attendees about the update
-      for (const attendeeId of event.attendees) {
+      const recipients = new Map();
+      [...(event.attendees || []), ...(event.followers || [])].forEach(recipientId => {
+        const recipientKey = recipientId.toString();
+        if (recipientKey !== user.id) recipients.set(recipientKey, recipientId);
+      });
+
+      for (const recipientId of recipients.values()) {
         await createNotification(
-          attendeeId,
+          recipientId,
           user.id,
           'event_update',
           `Event "${event.title}" has been updated`,
@@ -459,6 +499,28 @@ const resolvers = {
       await User.findByIdAndUpdate(user.id, { $pull: { eventsAttending: eventId } });
 
       return await Event.findById(event.id).populate('organizer').populate('attendees');
+    },
+
+    followEvent: async (_, { eventId }, { user }) => {
+      if (!user) throw new Error('Not authenticated');
+      const event = await Event.findOneAndUpdate(
+        { _id: eventId, status: 'published' },
+        { $addToSet: { followers: user.id } },
+        { new: true }
+      ).populate('organizer').populate('attendees');
+      if (!event) throw new Error('Event not found');
+      return event;
+    },
+
+    unfollowEvent: async (_, { eventId }, { user }) => {
+      if (!user) throw new Error('Not authenticated');
+      const event = await Event.findByIdAndUpdate(
+        eventId,
+        { $pull: { followers: user.id } },
+        { new: true }
+      ).populate('organizer').populate('attendees');
+      if (!event) throw new Error('Event not found');
+      return event;
     },
 
     // Post mutations
@@ -573,6 +635,66 @@ const resolvers = {
       return await Post.findById(post.id).populate('author').populate('event').populate('likes').populate('comments.author');
     },
 
+    featureStory: async (_, { storyId }, { user }) => {
+      await requireOrganizer(user, 'feature event stories');
+
+      const story = await Story.findOne({ _id: storyId, expiresAt: { $gt: new Date() } })
+        .populate('event')
+        .populate('author');
+      if (!story) throw new Error('Story not found or has expired');
+      if (story.event.organizer.toString() !== user.id) {
+        throw new Error('Only the event organizer can feature this story');
+      }
+      if (story.featuredAt) throw new Error('This story is already featured');
+
+      story.featuredAt = new Date();
+      story.featuredBy = user.id;
+      await story.save();
+
+      const post = await Post.create({
+        author: user.id,
+        content: `Featured a story from ${story.author.fullName} at ${story.event.title}`,
+        event: story.event.id,
+        story: story.id
+      });
+
+      if (story.author.id !== user.id) {
+        await createNotification(
+          story.author.id,
+          user.id,
+          'story_featured',
+          `Your story was featured by the organizer of "${story.event.title}"`,
+          story.event.id,
+          post.id,
+          story.id
+        );
+      }
+
+      await post.populate('author');
+      await post.populate('event');
+      await post.populate({ path: 'story', populate: ['author', { path: 'event', populate: 'organizer' }, 'featuredBy'] });
+      pubsub.publish('NEW_POST', { newPost: post });
+
+      return post;
+    },
+
+    unfeatureStory: async (_, { storyId }, { user }) => {
+      await requireOrganizer(user, 'remove featured stories');
+
+      const story = await Story.findOne({ _id: storyId, expiresAt: { $gt: new Date() } })
+        .populate('event');
+      if (!story) throw new Error('Story not found or has expired');
+      if (story.event.organizer.toString() !== user.id) {
+        throw new Error('Only the event organizer can unfeature this story');
+      }
+
+      await Post.deleteMany({ story: story.id });
+      story.featuredAt = null;
+      story.featuredBy = null;
+      await story.save();
+      return true;
+    },
+
     // Notification mutations
     markNotificationRead: async (_, { id }, { user }) => {
       if (!user) throw new Error('Not authenticated');
@@ -581,7 +703,7 @@ const resolvers = {
         { _id: id, recipient: user.id },
         { read: true },
         { new: true }
-      ).populate('sender').populate('event').populate('post');
+      ).populate('sender').populate('event').populate('post').populate('story');
 
       if (!notification) throw new Error('Notification not found');
       return notification;
@@ -624,6 +746,14 @@ const resolvers = {
       }
     },
 
+    newStory: {
+      subscribe: (_, { eventId }) => pubsub.asyncIterator(['NEW_STORY']),
+      resolve: (payload, { eventId }) => {
+        if (payload.eventId === eventId) return payload.newStory;
+        return null;
+      }
+    },
+
     newPost: {
       subscribe: () => pubsub.asyncIterator(['NEW_POST'])
     }
@@ -645,16 +775,22 @@ const resolvers = {
     }
   },
   Event: {
-    id: (event) => (event.id || (event._id ? event._id.toString() : null))
+    id: (event) => (event.id || (event._id ? event._id.toString() : null)),
+    followersCount: (event) => (event.followers || []).length,
+    isFollowing: (event, _, { user }) => !!user
+      && (event.followers || []).some(follower => follower.toString() === user.id)
   },
   Post: {
     id: (post) => (post.id || (post._id ? post._id.toString() : null)),
     likesCount: (post) => post.likes.length,
     commentsCount: (post) => post.comments.length
   },
+  Story: {
+    id: (story) => (story.id || (story._id ? story._id.toString() : null))
+  },
   Comment: {
     id: (comment) => (comment.id || (comment._id ? comment._id.toString() : null))
   }
 };
 
-module.exports = { resolvers, pubsub };
+module.exports = { resolvers, pubsub, createNotification };

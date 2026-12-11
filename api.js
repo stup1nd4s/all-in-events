@@ -2,6 +2,41 @@
 const configuredApiUrl = (window.ALL_IN_EVENTS_API_URL || '').trim();
 const isLocalDevelopment = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const API_URL = configuredApiUrl || (isLocalDevelopment ? 'http://localhost:4000/graphql' : '');
+const API_BASE_URL = API_URL.replace(/\/graphql\/?$/, '');
+
+async function readApiJson(response, endpoint) {
+    const contentType = response.headers.get('content-type') || '';
+    if (!/application\/(json|graphql-response\+json)/i.test(contentType)) {
+        const detail = response.status === 404
+            ? 'The API route may not be deployed yet.'
+            : 'Check that the configured API URL is correct and the backend is available.';
+        throw new Error(`The API returned a non-JSON response (${response.status}) for ${endpoint}. ${detail}`);
+    }
+
+    try {
+        return await response.json();
+    } catch (error) {
+        throw new Error(`The API returned invalid JSON (${response.status}) for ${endpoint}.`);
+    }
+}
+
+async function backendRequest(path, { method = 'GET', token = null, body = null, jsonBody = null } = {}) {
+    if (!API_BASE_URL) {
+        throw new Error('The production API URL has not been configured yet. Set ALL_IN_EVENTS_API_URL in api-config.js to your Render GraphQL endpoint.');
+    }
+
+    const headers = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (jsonBody !== null) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers,
+        body: jsonBody !== null ? JSON.stringify(jsonBody) : body
+    });
+    const data = await readApiJson(response, path);
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    return data;
+}
 
 async function graphql(query, variables = {}, token = null) {
     if (!API_URL) {
@@ -16,7 +51,7 @@ async function graphql(query, variables = {}, token = null) {
         headers,
         body: JSON.stringify({ query, variables })
     });
-    const json = await res.json();
+    const json = await readApiJson(res, API_URL);
     if (json.errors && json.errors.length > 0) {
         throw new Error(json.errors[0].message);
     }
@@ -41,13 +76,24 @@ async function fetchEvents(filters = {}, limit = 50, skip = 0) {
                 totalSpots
                 spotsAvailable
                 tags
-                organizer { fullName avatar }
+                followersCount
+                isFollowing
+                organizer { id fullName avatar accountType }
             }
         }
     `;
     const variables = { limit, skip };
     if (Object.keys(filters).length > 0) variables.filters = filters;
-    const data = await graphql(query, variables);
+    let data;
+    try {
+        data = await graphql(query, variables, typeof getToken === 'function' ? getToken() : null);
+    } catch (error) {
+        if (!/Cannot query field "(followersCount|isFollowing)"/.test(error.message)) throw error;
+        const legacyQuery = query
+            .replace(/^\s*followersCount\s*$/gm, '')
+            .replace(/^\s*isFollowing\s*$/gm, '');
+        data = await graphql(legacyQuery, variables, typeof getToken === 'function' ? getToken() : null);
+    }
     return data.events;
 }
 
@@ -83,12 +129,23 @@ async function fetchEvent(id) {
                 spotsAvailable
                 tags
                 status
-                organizer { fullName avatar }
+                followersCount
+                isFollowing
+                organizer { id fullName avatar accountType }
                 attendees { id fullName avatar }
             }
         }
     `;
-    const data = await graphql(query, { id });
+    let data;
+    try {
+        data = await graphql(query, { id }, typeof getToken === 'function' ? getToken() : null);
+    } catch (error) {
+        if (!/Cannot query field "(followersCount|isFollowing)"/.test(error.message)) throw error;
+        const legacyQuery = query
+            .replace(/^\s*followersCount\s*$/gm, '')
+            .replace(/^\s*isFollowing\s*$/gm, '');
+        data = await graphql(legacyQuery, { id }, typeof getToken === 'function' ? getToken() : null);
+    }
     return data.event;
 }
 
@@ -150,6 +207,13 @@ async function commentOnPost(postId, content) {
 
 // Fetch feed posts
 async function fetchPosts(limit = 20) {
+    const storySelection = `
+                story {
+                    id mediaUrl mediaType caption durationSeconds expiresAt createdAt featuredAt
+                    author { id fullName avatar accountType }
+                    featuredBy { id fullName }
+                    event { id title organizer { id } }
+                }`;
     const query = `
         query ($limit: Int) {
             posts(limit: $limit) {
@@ -163,13 +227,20 @@ async function fetchPosts(limit = 20) {
                 }
                 likes { id }
                 comments { id author { fullName } content createdAt }
+                ${storySelection}
                 likesCount
                 commentsCount
                 createdAt
             }
         }
     `;
-    const data = await graphql(query, { limit });
+    let data;
+    try {
+        data = await graphql(query, { limit });
+    } catch (error) {
+        if (!/Cannot query field "story" on type "Post"/.test(error.message)) throw error;
+        data = await graphql(query.replace(storySelection, ''), { limit });
+    }
     return data.posts;
 }
 
@@ -192,6 +263,112 @@ async function createFeedPost(input) {
         getToken()
     );
     return data.createPost;
+}
+
+async function fetchEventStories(eventId) {
+    const pageSize = 100;
+    const stories = [];
+    let skip = 0;
+    while (true) {
+        const data = await graphql(
+            `query ($eventId: ID!, $limit: Int, $skip: Int) {
+            storiesForEvent(eventId: $eventId, limit: $limit, skip: $skip) {
+                id mediaUrl mediaType caption durationSeconds expiresAt createdAt featuredAt
+                author { id fullName avatar accountType }
+                featuredBy { id fullName }
+                event { id title organizer { id } }
+            }
+        }`,
+            { eventId, limit: pageSize, skip },
+            getToken()
+        );
+        stories.push(...data.storiesForEvent);
+        if (data.storiesForEvent.length < pageSize) return stories;
+        skip += pageSize;
+    }
+}
+
+async function uploadEventStory(eventId, file, caption) {
+    const formData = new FormData();
+    formData.append('eventId', eventId);
+    formData.append('caption', caption);
+    formData.append('file', file);
+    const data = await backendRequest('/upload/story', {
+        method: 'POST',
+        token: getToken(),
+        body: formData
+    });
+    return data.story;
+}
+
+async function followEvent(eventId) {
+    const data = await graphql(
+        `mutation ($eventId: ID!) {
+            followEvent(eventId: $eventId) { id followersCount isFollowing }
+        }`,
+        { eventId },
+        getToken()
+    );
+    return data.followEvent;
+}
+
+async function unfollowEvent(eventId) {
+    const data = await graphql(
+        `mutation ($eventId: ID!) {
+            unfollowEvent(eventId: $eventId) { id followersCount isFollowing }
+        }`,
+        { eventId },
+        getToken()
+    );
+    return data.unfollowEvent;
+}
+
+async function featureEventStory(storyId) {
+    const data = await graphql(
+        `mutation ($storyId: ID!) {
+            featureStory(storyId: $storyId) {
+                id
+                story {
+                    id mediaUrl mediaType caption durationSeconds expiresAt createdAt featuredAt
+                    author { id fullName avatar accountType }
+                    featuredBy { id fullName }
+                    event { id title }
+                }
+            }
+        }`,
+        { storyId },
+        getToken()
+    );
+    return data.featureStory;
+}
+
+async function unfeatureEventStory(storyId) {
+    const data = await graphql(
+        `mutation ($storyId: ID!) { unfeatureStory(storyId: $storyId) }`,
+        { storyId },
+        getToken()
+    );
+    return data.unfeatureStory;
+}
+
+async function getPushConfiguration() {
+    return backendRequest('/push/config');
+}
+
+async function savePushSubscription(subscription) {
+    return backendRequest('/push/subscriptions', {
+        method: 'POST',
+        token: getToken(),
+        jsonBody: subscription
+    });
+}
+
+async function removePushSubscription(endpoint) {
+    return backendRequest('/push/subscriptions', {
+        method: 'DELETE',
+        token: getToken(),
+        jsonBody: { endpoint }
+    });
 }
 
 async function createEvent(input) {

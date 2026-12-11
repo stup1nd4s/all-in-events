@@ -16,6 +16,11 @@ const postSchema = new mongoose.Schema({
     ref: 'Event',
     default: null
   },
+  story: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Story',
+    default: null
+  },
   image: {
     type: String,
     default: null

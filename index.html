@@ -137,7 +137,13 @@
                             <button id="fitEventsBtn" type="button" class="events-map-fit-button">Show all events</button>
                         </div>
                     </div>
-                    <div id="eventsMap" class="events-map" aria-label="Map of event locations"></div>
+                    <div class="events-map-stage">
+                        <div id="eventsMap" class="events-map" aria-label="Map of event locations"></div>
+                        <aside id="eventStoryDrawer" class="event-story-drawer hidden" role="dialog" aria-modal="false" aria-label="Event details and stories">
+                            <button id="closeEventStoryDrawer" class="event-story-drawer-close" type="button" aria-label="Close event details">×</button>
+                            <div id="eventStoryContent"></div>
+                        </aside>
+                    </div>
                     <p class="events-map-help">Select a marker to see events at that location. Events without a saved map pin cannot be placed on the map.</p>
                 </section>
             </section>
@@ -180,9 +186,12 @@
         </div>
     </footer>
 
-    <script src="api-config.js?v=2"></script>
-    <script src="api.js?v=7"></script>
+    <script src="api-config.js?v=3"></script>
+    <script src="maps.js?v=1"></script>
+    <script src="api.js?v=8"></script>
     <script src="auth.js?v=5"></script>
-    <script src="script.js?v=5"></script>
+    <script src="event-stories.js?v=1"></script>
+    <script src="push-notifications.js?v=1"></script>
+    <script src="script.js?v=6"></script>
 </body>
 </html>

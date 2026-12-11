@@ -11,6 +11,8 @@ GraphQL API backend for the All-In Events platform. Built with Node.js, Express,
 - 🔔 **Real-time Notifications**: WebSocket-based live updates
 - 🔍 **Search & Filters**: Advanced event search with category, location, and date filters
 - 📁 **File Uploads**: Image upload with Multer (up to 5MB)
+- 📷 **Event Stories**: 24-hour event-linked photo/video stories stored in Cloudinary
+- 🔔 **Browser Push**: Web Push alerts for followed-event stories, organizer features, and event updates
 - 🔌 **GraphQL Subscriptions**: Real-time updates for posts, events, and notifications
 
 ## Tech Stack
@@ -33,9 +35,22 @@ Set `ORGANIZER_ADMIN_EMAIL` in Render to the email address of the trusted approv
 
 ## Event map locations
 
-When an organizer creates an event or changes its address, the backend looks up coordinates using the configurable `NOMINATIM_URL` endpoint and stores them with the event. The public event address is sent to OpenStreetMap Nominatim for this lookup. Successful lookups are cached, and requests are serialized with a minimum 1.1-second interval to respect the public service's rate limit. Unmatched addresses can still be saved; organizers can place the exact pin in the event editor on the dashboard. Unmatched lookups are cached for five minutes. The map displays OpenStreetMap attribution.
+When an organizer creates an event or changes its address, the backend looks up coordinates using the configurable `NOMINATIM_URL` endpoint and stores them with the event. The public event address is sent to OpenStreetMap Nominatim for this lookup. Successful lookups are cached, and requests are serialized with a minimum 1.1-second interval to respect the public service's rate limit. Unmatched addresses can still be saved; organizers can place the exact pin in the event editor on the dashboard. Unmatched lookups are cached for five minutes. The Discover and event-detail maps use Google Maps when a restricted browser key is configured; OpenStreetMap is used as a fallback.
 
 The default public Nominatim service is intended for moderate, user-triggered use. Do not use it for autocomplete or scale the backend horizontally without a shared rate limiter; switch `NOMINATIM_URL` to another compatible service or a self-hosted instance if usage grows. See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/).
+
+## Event stories, featuring, and push
+
+Signed-in users can post one photo or video to a published event. Stories expire after 24 hours; photos/videos are limited to 25 MB and videos to 30 seconds. Organizers can feature stories for their own events in the Feed, with original-creator attribution. Stories and event details are available from the Discover map markers and event-details page. Following an event is separate from RSVP.
+
+Configure these backend environment variables locally and in Render:
+
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for durable story media storage.
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` for browser push. Generate a key pair with `npx web-push generate-vapid-keys`; use a valid `mailto:` subject (or an HTTPS contact URL). Push requires HTTPS in production; localhost is supported for development.
+
+Configure the frontend Google Maps JavaScript API key in `window.ALL_IN_EVENTS_GOOGLE_MAPS_KEY` in the root `api-config.js`. Enable Maps JavaScript API and restrict the browser key to the app's HTTP referrers. This key is public by design; do not put Cloudinary or VAPID secrets in frontend files. If the Google key is blank or cannot load, maps fall back to OpenStreetMap.
+
+On Render, `render.yaml` declares the Cloudinary and VAPID variables as unsynchronized values; add the corresponding credentials in the service's environment settings. Expired stories are cleaned up every 15 minutes, including their Cloudinary media.
 
 ## Prerequisites
 
@@ -132,6 +147,23 @@ Content-Type: multipart/form-data
 Body: { file: <image file> }
 ```
 Uploads an image and returns the URL
+
+#### Story media upload
+```
+POST /upload/story
+Authorization: Bearer YOUR_JWT_TOKEN
+Content-Type: multipart/form-data
+Body: { eventId, caption, file }
+```
+Uploads a supported image/video to Cloudinary and creates an event story.
+
+#### Browser push
+```
+GET /push/config
+POST /push/subscriptions
+DELETE /push/subscriptions
+```
+Subscription changes require a bearer token. The frontend asks for browser permission only after a user action.
 
 #### Static Files
 ```

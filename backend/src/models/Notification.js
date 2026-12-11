@@ -14,7 +14,7 @@ const notificationSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ['event_rsvp', 'event_update', 'new_follower', 'post_like', 'post_comment', 'event_reminder']
+    enum: ['event_rsvp', 'event_update', 'new_follower', 'post_like', 'post_comment', 'event_reminder', 'event_story', 'story_featured']
   },
   event: {
     type: mongoose.Schema.Types.ObjectId,
@@ -24,6 +24,11 @@ const notificationSchema = new mongoose.Schema({
   post: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Post',
+    default: null
+  },
+  story: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Story',
     default: null
   },
   message: {

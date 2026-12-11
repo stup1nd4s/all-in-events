@@ -65,6 +65,11 @@ async function loadEvent(eventId) {
         mapContainer.style.height = 'auto';
     }
 
+    const storiesMount = document.getElementById('eventStoriesMount');
+    if (storiesMount && typeof renderEventStoryPanel === 'function') {
+        renderEventStoryPanel(event, storiesMount);
+    }
+
     return event;
 }
 
@@ -182,9 +187,37 @@ document.addEventListener('DOMContentLoaded', async function() {
 
 // Initialize Leaflet map
 function initMap(coordinates, locationName) {
+    const key = (window.ALL_IN_EVENTS_GOOGLE_MAPS_KEY || '').trim();
+    if (key && typeof loadGoogleMapsApi === 'function') {
+        loadGoogleMapsApi().then(() => {
+            const mapContainer = document.getElementById('map');
+            const map = new google.maps.Map(mapContainer, {
+                center: { lat: coordinates[0], lng: coordinates[1] },
+                zoom: 15,
+                mapTypeControl: false,
+                streetViewControl: false
+            });
+            new google.maps.Marker({
+                map,
+                position: { lat: coordinates[0], lng: coordinates[1] },
+                title: locationName
+            });
+            mapContainer.style.height = '300px';
+        }).catch(error => {
+            console.error('Google Maps could not be loaded:', error);
+            initLeafletMap(coordinates, locationName, 'Google Maps is unavailable; showing the OpenStreetMap fallback.');
+        });
+        return;
+    }
+
+    initLeafletMap(coordinates, locationName, 'Add a restricted Google Maps browser key in api-config.js; showing OpenStreetMap for now.');
+}
+
+function initLeafletMap(coordinates, locationName, fallbackMessage) {
     const mapContainer = document.getElementById('map');
     
     try {
+        if (!window.L) throw new Error('The map library did not load.');
         // Create map
         const map = L.map('map').setView(coordinates, 15);
 
@@ -202,6 +235,12 @@ function initMap(coordinates, locationName) {
 
         // Add custom styling to map container
         mapContainer.style.height = '300px';
+        if (fallbackMessage) {
+            const mapNotice = document.createElement('p');
+            mapNotice.className = 'event-map-fallback-notice';
+            mapNotice.textContent = fallbackMessage;
+            mapContainer.insertAdjacentElement('beforebegin', mapNotice);
+        }
     } catch (error) {
         console.error('Error initializing map:', error);
         mapContainer.innerHTML = '<p style="text-align: center; padding: 2rem;">Map view unavailable</p>';

@@ -36,6 +36,8 @@ const typeDefs = gql`
     spotsAvailable: Int!
     organizer: User!
     attendees: [User!]
+    followersCount: Int!
+    isFollowing: Boolean!
     tags: [String!]
     status: String!
     distance: Float
@@ -59,6 +61,7 @@ const typeDefs = gql`
     author: User!
     content: String!
     event: Event
+    story: Story
     image: String
     likes: [User!]
     comments: [Comment!]
@@ -81,8 +84,23 @@ const typeDefs = gql`
     type: String!
     event: Event
     post: Post
+    story: Story
     message: String!
     read: Boolean!
+    createdAt: Date!
+  }
+
+  type Story {
+    id: ID!
+    author: User!
+    event: Event!
+    mediaUrl: String!
+    mediaType: String!
+    caption: String!
+    durationSeconds: Float
+    featuredAt: Date
+    featuredBy: User
+    expiresAt: Date!
     createdAt: Date!
   }
 
@@ -158,6 +176,7 @@ const typeDefs = gql`
     event(id: ID!): Event
     myEvents: [Event!]!
     attendingEvents: [Event!]!
+    storiesForEvent(eventId: ID!, limit: Int, skip: Int): [Story!]!
 
     # Post queries
     posts(limit: Int, skip: Int): [Post!]!
@@ -187,6 +206,8 @@ const typeDefs = gql`
     deleteEvent(id: ID!): Boolean!
     rsvpEvent(eventId: ID!): Event!
     cancelRsvp(eventId: ID!): Event!
+    followEvent(eventId: ID!): Event!
+    unfollowEvent(eventId: ID!): Event!
 
     # Post mutations
     createPost(input: CreatePostInput!): Post!
@@ -195,6 +216,8 @@ const typeDefs = gql`
     unlikePost(postId: ID!): Post!
     commentOnPost(postId: ID!, content: String!): Post!
     deleteComment(postId: ID!, commentId: ID!): Post!
+    featureStory(storyId: ID!): Post!
+    unfeatureStory(storyId: ID!): Boolean!
 
     # Notification mutations
     markNotificationRead(id: ID!): Notification!
@@ -206,6 +229,7 @@ const typeDefs = gql`
     notificationAdded(userId: ID!): Notification!
     eventUpdated(eventId: ID!): Event!
     newPost: Post!
+    newStory(eventId: ID!): Story!
   }
 `;
 

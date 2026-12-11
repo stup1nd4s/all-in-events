@@ -5292,6 +5292,285 @@ html[data-theme="dark"] .feed-page .feed-discover-link:hover {
     background: #514238;
 }
 
+/* Event stories */
+.events-map-stage {
+    position: relative;
+}
+
+.event-story-drawer {
+    position: absolute;
+    z-index: 10;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: min(390px, calc(100% - 1.5rem));
+    max-height: calc(100% - 1.5rem);
+    overflow: auto;
+    padding: 1.15rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lg);
+}
+
+.event-story-drawer-close {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    float: right;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    margin: -0.5rem -0.45rem 0.25rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--background);
+    color: var(--text-primary);
+    font-size: 1.4rem;
+}
+
+.event-story-panel {
+    display: grid;
+    gap: 0.8rem;
+    clear: both;
+}
+
+.event-story-title {
+    margin: 0;
+    font-family: inherit;
+    font-size: 1.2rem;
+    line-height: 1.25;
+}
+
+.event-story-location,
+.event-story-status,
+.event-story-upload-note {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+}
+
+.event-story-event-link {
+    color: #155eef;
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.event-story-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.event-story-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--primary-color);
+    border-radius: 999px;
+    background: var(--primary-color);
+    color: #fff;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+.event-story-action-secondary {
+    border-color: var(--border-color);
+    background: var(--background);
+    color: var(--text-primary);
+}
+
+.event-story-action:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.event-story-upload {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.85rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--background-secondary);
+}
+
+.event-story-upload label {
+    display: grid;
+    gap: 0.35rem;
+    color: var(--text-primary);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.event-story-upload input,
+.event-story-upload textarea,
+.event-story-event-picker select {
+    width: 100%;
+    min-height: 40px;
+    padding: 0.55rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--background);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.event-story-upload textarea {
+    resize: vertical;
+}
+
+.event-story-upload-note {
+    font-size: 0.78rem;
+}
+
+.event-story-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.event-story-card {
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--background);
+}
+
+.event-story-media {
+    display: block;
+    width: 100%;
+    max-height: 330px;
+    object-fit: cover;
+    background: #171412;
+}
+
+.event-story-card-details {
+    padding: 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+}
+
+.event-story-card-details > p {
+    margin: 0.4rem 0 0;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.event-story-featured-label {
+    color: #8a4b22 !important;
+    font-weight: 650;
+}
+
+.event-story-feature-button,
+.featured-story-remove {
+    min-height: 34px;
+    margin-top: 0.55rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.event-story-event-picker {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.83rem;
+    font-weight: 650;
+}
+
+.featured-story-card {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.7rem 0 1rem;
+    padding: 0.65rem;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--background-secondary);
+}
+
+.featured-story-media {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    border-radius: 10px;
+    object-fit: contain;
+    background: #171412;
+}
+
+.featured-story-caption,
+.featured-story-attribution {
+    margin: 0;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.featured-story-attribution {
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.event-map-fallback-notice {
+    margin: 0 0 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+html[data-theme="dark"] .event-story-drawer,
+html[data-theme="dark"] .event-story-card,
+html[data-theme="dark"] .featured-story-card {
+    border-color: var(--border-color);
+    background: #211e1b;
+    color: var(--text-primary);
+}
+
+html[data-theme="dark"] .event-story-upload {
+    background: #191715;
+}
+
+html[data-theme="dark"] .event-story-upload input,
+html[data-theme="dark"] .event-story-upload textarea,
+html[data-theme="dark"] .event-story-event-picker select,
+html[data-theme="dark"] .event-story-action-secondary,
+html[data-theme="dark"] .event-story-feature-button,
+html[data-theme="dark"] .featured-story-remove,
+html[data-theme="dark"] .event-story-drawer-close {
+    border-color: var(--border-color);
+    background: #191715;
+    color: var(--text-primary);
+}
+
+html[data-theme="dark"] .event-story-featured-label {
+    color: #e6b28a !important;
+}
+
+@media (max-width: 700px) {
+    .event-story-drawer {
+        top: auto;
+        right: 0.5rem;
+        bottom: 0.5rem;
+        width: calc(100% - 1rem);
+        max-height: 58%;
+        padding: 0.85rem;
+    }
+
+    .events-map {
+        min-height: 500px;
+    }
+
+    .featured-story-media {
+        max-height: 390px;
+    }
+}
+
 html[data-theme="dark"] .create-event-page .app-form input,
 html[data-theme="dark"] .create-event-page .app-form select,
 html[data-theme="dark"] .create-event-page .app-form textarea,

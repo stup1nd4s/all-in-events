@@ -7,6 +7,10 @@ let visibleEvents = [];
 let eventMap;
 let eventMarkersLayer;
 let userLocationLayer;
+let mapProvider = null;
+let googleEventMarkers = [];
+let googleUserLocationMarker = null;
+let googleUserLocationCircle = null;
 let userLocation = null;
 let activeCategory = 'all';
 let activeSearchTerm = '';
@@ -32,6 +36,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const locationBtn = document.getElementById('locationBtn');
     const mapLocationBtn = document.getElementById('mapLocateBtn');
     const fitEventsBtn = document.getElementById('fitEventsBtn');
+    const closeStoryDrawer = document.getElementById('closeEventStoryDrawer');
 
     // Load events from the API first
     loadEvents();
@@ -108,6 +113,11 @@ document.addEventListener('DOMContentLoaded', function() {
     if (locationBtn) locationBtn.addEventListener('click', requestUserLocation);
     if (mapLocationBtn) mapLocationBtn.addEventListener('click', requestUserLocation);
     if (fitEventsBtn) fitEventsBtn.addEventListener('click', fitMapToEvents);
+    if (closeStoryDrawer) {
+        closeStoryDrawer.addEventListener('click', () => {
+            document.getElementById('eventStoryDrawer').classList.add('hidden');
+        });
+    }
 
     // Sign In button is handled by auth.js (login/signup modal)
 });
@@ -332,7 +342,11 @@ function switchEventView(view) {
         eventsGrid.classList.add('hidden');
         mapSection.classList.remove('hidden');
         initializeEventMap();
-        if (eventMap) requestAnimationFrame(() => eventMap.invalidateSize());
+        if (eventMap && mapProvider === 'leaflet') {
+            requestAnimationFrame(() => eventMap.invalidateSize());
+        } else if (eventMap && mapProvider === 'google') {
+            requestAnimationFrame(() => google.maps.event.trigger(eventMap, 'resize'));
+        }
         return;
     }
 
@@ -342,12 +356,45 @@ function switchEventView(view) {
 
 function initializeEventMap() {
     if (eventMap) return;
+    const googleMapsKey = (window.ALL_IN_EVENTS_GOOGLE_MAPS_KEY || '').trim();
+    if (googleMapsKey && typeof loadGoogleMapsApi === 'function') {
+        loadGoogleMapsApi().then(initializeGoogleEventMap).catch(error => {
+            console.error('Google Maps could not be loaded:', error);
+            locationMessage = 'Google Maps is unavailable; showing the OpenStreetMap fallback.';
+            initializeLeafletEventMap();
+        });
+        return;
+    }
+
+    locationMessage = 'Add a restricted Google Maps browser key in api-config.js; showing OpenStreetMap for now.';
+    initializeLeafletEventMap();
+}
+
+function initializeGoogleEventMap() {
+    if (eventMap || !window.google || !window.google.maps) return;
+    mapProvider = 'google';
+    eventMap = new google.maps.Map(document.getElementById('eventsMap'), {
+        center: { lat: 12.8797, lng: 121.774 },
+        zoom: 5,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true
+    });
+    updateEventMarkers();
+    updateUserLocationMarker();
+    fitMapToEvents();
+    requestAnimationFrame(() => google.maps.event.trigger(eventMap, 'resize'));
+}
+
+function initializeLeafletEventMap() {
+    if (eventMap) return;
     if (!window.L) {
         locationMessage = 'The map library did not load. Check your connection and try again.';
         updateMapStatus();
         return;
     }
 
+    mapProvider = 'leaflet';
     eventMap = L.map('eventsMap').setView([12.8797, 121.774], 5);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
@@ -369,6 +416,38 @@ function hasValidCoordinates(coordinates) {
 }
 
 function updateEventMarkers() {
+    if (mapProvider === 'google' && eventMap) {
+        googleEventMarkers.forEach(marker => marker.setMap(null));
+        googleEventMarkers = [];
+        const groups = new Map();
+        let mappedCount = 0;
+
+        visibleEvents.forEach(event => {
+            const coordinates = event.location && event.location.coordinates;
+            if (!hasValidCoordinates(coordinates)) return;
+            mappedCount += 1;
+            const key = `${coordinates.lat.toFixed(5)},${coordinates.lng.toFixed(5)}`;
+            if (!groups.has(key)) {
+                groups.set(key, { point: { lat: coordinates.lat, lng: coordinates.lng }, events: [] });
+            }
+            groups.get(key).events.push(event);
+        });
+
+        groups.forEach(group => {
+            const marker = new google.maps.Marker({
+                map: eventMap,
+                position: group.point,
+                title: group.events.length === 1
+                    ? group.events[0].title
+                    : `${group.events.length} events at this location`
+            });
+            marker.addListener('click', () => showMapEventStories(group.events));
+            googleEventMarkers.push(marker);
+        });
+
+        updateMapStatus(mappedCount);
+        return;
+    }
     if (!eventMarkersLayer) return;
 
     eventMarkersLayer.clearLayers();
@@ -388,9 +467,10 @@ function updateEventMarkers() {
     });
 
     groups.forEach(group => {
-        L.marker(group.point)
+        const marker = L.marker(group.point)
             .bindPopup(createEventPopup(group.events))
             .addTo(eventMarkersLayer);
+        marker.on('click', () => showMapEventStories(group.events));
     });
 
     updateMapStatus(mappedCount);
@@ -427,6 +507,36 @@ function createEventPopup(events) {
     return popup;
 }
 
+function showMapEventStories(events) {
+    const drawer = document.getElementById('eventStoryDrawer');
+    const content = document.getElementById('eventStoryContent');
+    if (!drawer || !content || typeof renderEventStoryPanel !== 'function') return;
+
+    drawer.classList.remove('hidden');
+    content.replaceChildren();
+    let panelMount = content;
+    if (events.length > 1) {
+        const label = document.createElement('label');
+        label.className = 'event-story-event-picker';
+        label.textContent = 'Events at this address';
+        const selector = document.createElement('select');
+        events.forEach((event, index) => {
+            const option = document.createElement('option');
+            option.value = String(index);
+            option.textContent = event.title;
+            selector.appendChild(option);
+        });
+        label.appendChild(selector);
+        content.appendChild(label);
+        panelMount = document.createElement('div');
+        content.appendChild(panelMount);
+        selector.addEventListener('change', () => {
+            renderEventStoryPanel(events[Number(selector.value)], panelMount, { compact: true });
+        });
+    }
+    renderEventStoryPanel(events[0], panelMount, { compact: true });
+}
+
 function requestUserLocation() {
     locationMessage = '';
     if (!navigator.geolocation) {
@@ -453,7 +563,12 @@ function requestUserLocation() {
 
         if (eventMap) {
             updateUserLocationMarker();
-            eventMap.setView([userLocation.lat, userLocation.lng], Math.max(eventMap.getZoom(), 14));
+            if (mapProvider === 'google') {
+                eventMap.setCenter({ lat: userLocation.lat, lng: userLocation.lng });
+                eventMap.setZoom(Math.max(eventMap.getZoom(), 14));
+            } else {
+                eventMap.setView([userLocation.lat, userLocation.lng], Math.max(eventMap.getZoom(), 14));
+            }
         }
     }, error => {
         const messages = {
@@ -485,7 +600,39 @@ function setLocationButtonsDisabled(disabled) {
 }
 
 function updateUserLocationMarker() {
-    if (!userLocationLayer || !userLocation) return;
+    if (!eventMap || !userLocation) return;
+
+    if (mapProvider === 'google') {
+        if (googleUserLocationMarker) googleUserLocationMarker.setMap(null);
+        if (googleUserLocationCircle) googleUserLocationCircle.setMap(null);
+        googleUserLocationMarker = new google.maps.Marker({
+            map: eventMap,
+            position: { lat: userLocation.lat, lng: userLocation.lng },
+            title: 'Your location',
+            icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: 8,
+                fillColor: '#2563eb',
+                fillOpacity: 1,
+                strokeColor: '#ffffff',
+                strokeWeight: 3
+            }
+        });
+        if (Number.isFinite(userLocation.accuracy) && userLocation.accuracy > 0) {
+            googleUserLocationCircle = new google.maps.Circle({
+                map: eventMap,
+                center: { lat: userLocation.lat, lng: userLocation.lng },
+                radius: userLocation.accuracy,
+                strokeColor: '#2563eb',
+                strokeOpacity: 0.8,
+                strokeWeight: 1,
+                fillColor: '#3b82f6',
+                fillOpacity: 0.12
+            });
+        }
+        return;
+    }
+    if (!userLocationLayer) return;
 
     userLocationLayer.clearLayers();
     if (Number.isFinite(userLocation.accuracy) && userLocation.accuracy > 0) {
@@ -510,6 +657,34 @@ function updateUserLocationMarker() {
 
 function fitMapToEvents() {
     if (!eventMap) return;
+
+    if (mapProvider === 'google') {
+        const bounds = new google.maps.LatLngBounds();
+        let pointCount = 0;
+        visibleEvents.forEach(event => {
+            const coordinates = event.location && event.location.coordinates;
+            if (!hasValidCoordinates(coordinates)) return;
+            bounds.extend({ lat: coordinates.lat, lng: coordinates.lng });
+            pointCount += 1;
+        });
+        if (userLocation) {
+            bounds.extend({ lat: userLocation.lat, lng: userLocation.lng });
+            pointCount += 1;
+        }
+        if (pointCount === 0) {
+            eventMap.setCenter({ lat: 12.8797, lng: 121.774 });
+            eventMap.setZoom(5);
+        } else if (pointCount === 1) {
+            eventMap.setCenter(bounds.getCenter());
+            eventMap.setZoom(14);
+        } else {
+            eventMap.fitBounds(bounds, 48);
+            google.maps.event.addListenerOnce(eventMap, 'bounds_changed', () => {
+                if (eventMap.getZoom() > 14) eventMap.setZoom(14);
+            });
+        }
+        return;
+    }
 
     const points = visibleEvents
         .map(event => event.location && event.location.coordinates)

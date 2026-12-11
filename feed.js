@@ -188,6 +188,7 @@ function renderPosts(posts, container) {
             : (post.comments || []).length;
         const commentsLabel = commentsCount > 0 ? `Comments (${commentsCount})` : 'Comments';
         const eventCard = post.event ? renderPostEvent(post.event) : '';
+        const storyCard = post.story ? renderFeaturedStory(post.story, post.id) : '';
 
         const el = document.createElement('article');
         el.className = 'feed-post';
@@ -202,6 +203,7 @@ function renderPosts(posts, container) {
             </div>
             <p class="post-content">${escapeHtml(post.content)}</p>
             ${post.image ? `<img src="${escapeHtml(post.image)}" alt="Photo shared by ${escapeHtml(name)}" class="post-image" loading="lazy">` : ''}
+            ${storyCard}
             ${eventCard}
             <div class="post-actions">
                 <button class="post-action like-btn" type="button" data-post-id="${escapeHtml(post.id)}" aria-pressed="false" aria-label="Like this update">
@@ -252,6 +254,20 @@ function renderPosts(posts, container) {
             }
         });
 
+        const removeFeatureButton = el.querySelector('.featured-story-remove');
+        if (removeFeatureButton) {
+            removeFeatureButton.addEventListener('click', async () => {
+                removeFeatureButton.disabled = true;
+                try {
+                    await unfeatureEventStory(removeFeatureButton.dataset.storyId);
+                    await loadFeed(container);
+                } catch (error) {
+                    alert(error.message);
+                    removeFeatureButton.disabled = false;
+                }
+            });
+        }
+
         const toggleBtn = el.querySelector('.toggle-comments');
         const commentsPanel = el.querySelector('.post-comments');
         commentsPanel.style.display = 'none';
@@ -301,6 +317,32 @@ function renderPosts(posts, container) {
 
         container.appendChild(el);
     });
+}
+
+function renderFeaturedStory(story, postId) {
+    const media = story.mediaType === 'video'
+        ? `<video src="${escapeHtml(story.mediaUrl)}" class="featured-story-media" controls playsinline preload="metadata"></video>`
+        : `<img src="${escapeHtml(story.mediaUrl)}" alt="Story shared by ${escapeHtml(story.author.fullName)}" class="featured-story-media" loading="lazy">`;
+    const attribution = story.featuredBy
+        ? `<p class="featured-story-attribution">Featured by ${escapeHtml(story.featuredBy.fullName)} · Original story by ${escapeHtml(story.author.fullName)}</p>`
+        : `<p class="featured-story-attribution">Original story by ${escapeHtml(story.author.fullName)}</p>`;
+    const user = getCurrentUser();
+    const canUnfeature = user
+        && user.accountType === 'organizer'
+        && story.event
+        && story.event.organizer
+        && story.event.organizer.id === user.id;
+    const unfeatureControl = canUnfeature
+        ? `<button class="featured-story-remove" type="button" data-story-id="${escapeHtml(story.id)}" data-post-id="${escapeHtml(postId)}">Remove feature</button>`
+        : '';
+    return `
+        <div class="featured-story-card">
+            ${media}
+            ${story.caption ? `<p class="featured-story-caption">${escapeHtml(story.caption)}</p>` : ''}
+            ${attribution}
+            ${unfeatureControl}
+        </div>
+    `;
 }
 
 function renderPostEvent(event) {
