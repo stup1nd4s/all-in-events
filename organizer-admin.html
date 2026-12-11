@@ -7,21 +7,31 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Manage Organizers | All-In Events</title>
-    <link rel="stylesheet" href="styles.css?v=5">
+    <script src="theme.js?v=2"></script>
+    <link rel="stylesheet" href="styles.css?v=16">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="organizer-admin-page">
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="logo">
-                <span class="logo-icon">AE</span>
+                <img class="logo-image" src="assets/all-in-events-logo.png" alt="">
                 <span class="logo-text">All-In Events</span>
             </a>
             <div class="nav-links">
                 <a href="index.html" class="nav-link">Discover</a>
                 <a href="feed.html" class="nav-link">Feed</a>
+                <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                    <svg class="theme-icon theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+                    </svg>
+                    <svg class="theme-icon theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+                    </svg>
+                </button>
                 <button class="btn-signin">Sign In</button>
             </div>
         </div>
@@ -29,6 +39,7 @@
 
     <main class="main-content">
         <section class="admin-page">
+            <p class="page-kicker">COMMUNITY ADMINISTRATION</p>
             <h1>Manage accounts</h1>
             <p>Review organizer requests or promote existing accounts.</p>
             <p id="organizerAdminStatus" class="form-status" role="status">Loading accounts...</p>
@@ -40,7 +51,7 @@
 
     <script src="api-config.js?v=2"></script>
     <script src="api.js?v=4"></script>
-    <script src="auth.js?v=4"></script>
+    <script src="auth.js?v=5"></script>
     <script src="organizer-admin.js?v=1"></script>
 </body>
 </html>

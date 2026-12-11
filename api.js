@@ -156,8 +156,11 @@ async function fetchPosts(limit = 20) {
                 id
                 content
                 image
-                author { fullName avatar }
-                event { title }
+                author { id fullName avatar accountType }
+                event {
+                    id title image date startTime
+                    location { address city }
+                }
                 likes { id }
                 comments { id author { fullName } content createdAt }
                 likesCount
@@ -175,8 +178,11 @@ async function createFeedPost(input) {
         `mutation ($input: CreatePostInput!) {
             createPost(input: $input) {
                 id content image createdAt
-                author { fullName avatar }
-                event { title }
+                author { id fullName avatar accountType }
+                event {
+                    id title image date startTime
+                    location { address city }
+                }
                 likes { id }
                 comments { id author { fullName } content createdAt }
                 likesCount commentsCount

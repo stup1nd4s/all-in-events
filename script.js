@@ -10,21 +10,25 @@ let userLocationLayer;
 let userLocation = null;
 let activeCategory = 'all';
 let activeSearchTerm = '';
+let activeDateFilter = 'any';
+let activeCities = new Set();
 let eventLoadError = '';
 let locationMessage = '';
 
 // SVG icon snippets reused across cards
 const icons = {
-    calendar: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
-    clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
-    users: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+    pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
 };
 
 document.addEventListener('DOMContentLoaded', function() {
     const categoryBtns = document.querySelectorAll('.category-btn');
+    const dateBtns = document.querySelectorAll('.date-chip');
     const viewBtns = document.querySelectorAll('.view-btn');
     const searchInput = document.getElementById('searchInput');
+    const searchForm = document.getElementById('homeSearchForm');
+    const cityFilters = document.getElementById('cityFilters');
+    const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+    const openMapBtn = document.getElementById('openMapBtn');
     const locationBtn = document.getElementById('locationBtn');
     const mapLocationBtn = document.getElementById('mapLocateBtn');
     const fitEventsBtn = document.getElementById('fitEventsBtn');
@@ -38,19 +42,56 @@ document.addEventListener('DOMContentLoaded', function() {
             btn.addEventListener('click', function() {
                 categoryBtns.forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
+                categoryBtns.forEach(b => b.setAttribute('aria-pressed', b === this ? 'true' : 'false'));
                 filterEvents(this.dataset.category);
             });
         });
     }
 
+    dateBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            dateBtns.forEach(dateBtn => {
+                const isActive = dateBtn === this;
+                dateBtn.classList.toggle('active', isActive);
+                dateBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+            activeDateFilter = this.dataset.dateFilter;
+            applyEventFilters();
+        });
+    });
+
+    if (cityFilters) {
+        cityFilters.addEventListener('change', event => {
+            const input = event.target;
+            if (!input.matches('input[type="checkbox"]')) return;
+            if (input.checked) activeCities.add(input.value);
+            else activeCities.delete(input.value);
+            applyEventFilters();
+        });
+    }
+
+    if (clearFiltersBtn) clearFiltersBtn.addEventListener('click', clearEventFilters);
+
     // View toggle
     if (viewBtns.length > 0) {
         viewBtns.forEach(btn => {
             btn.addEventListener('click', function() {
-                viewBtns.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
+                viewBtns.forEach(viewBtn => {
+                    const isActive = viewBtn === this;
+                    viewBtn.classList.toggle('active', isActive);
+                    viewBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                });
                 switchEventView(this.dataset.view);
             });
+        });
+    }
+
+    if (openMapBtn) {
+        openMapBtn.addEventListener('click', () => {
+            const mapButton = document.querySelector('.view-btn[data-view="map"]');
+            if (!mapButton) return;
+            mapButton.click();
+            document.getElementById('eventsMapSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     }
 
@@ -59,6 +100,9 @@ document.addEventListener('DOMContentLoaded', function() {
         searchInput.addEventListener('input', function(e) {
             filterEventsBySearch(e.target.value.toLowerCase());
         });
+    }
+    if (searchForm) {
+        searchForm.addEventListener('submit', event => event.preventDefault());
     }
 
     if (locationBtn) locationBtn.addEventListener('click', requestUserLocation);
@@ -73,10 +117,12 @@ async function loadEvents() {
     const loading = document.getElementById('eventsLoading');
     try {
         allEvents = await fetchAllEvents();
+        renderCityFilters(allEvents);
         renderEvents(allEvents);
     } catch (err) {
         eventLoadError = err.message;
         if (loading) loading.remove();
+        renderCityFilters([]);
         updateResultsCount('Events unavailable');
         grid.innerHTML = `<div class="events-loading">Could not load events.<br><small>${escapeHtml(err.message)}</small></div>`;
         updateMapStatus();
@@ -89,51 +135,70 @@ function renderEvents(events) {
     visibleEvents = events || [];
     grid.innerHTML = '';
     updateResultsCount(visibleEvents.length);
+    updateFilterControls();
     if (eventMap) updateEventMarkers();
 
     if (visibleEvents.length === 0) {
-        grid.innerHTML = '<div class="events-loading">No events found.</div>';
+        grid.innerHTML = `
+            <div class="events-empty-state">
+                <h3>No matching events</h3>
+                <p>Try changing your search or clearing one of the filters.</p>
+                <button type="button" class="events-empty-reset">Show all events</button>
+            </div>
+        `;
+        grid.querySelector('.events-empty-reset').addEventListener('click', clearEventFilters);
         return;
     }
 
-    visibleEvents.forEach(event => {
-        const card = document.createElement('a');
-        card.className = 'event-card';
-        card.dataset.category = event.category;
-        card.href = `event-details.html?id=${event.id}`;
+    grid.appendChild(createEventCard(visibleEvents[0], true));
+    if (visibleEvents.length > 1) {
+        const cardGrid = document.createElement('div');
+        cardGrid.className = 'discover-event-grid';
+        visibleEvents.slice(1).forEach(event => cardGrid.appendChild(createEventCard(event, false)));
+        grid.appendChild(cardGrid);
+    }
+}
 
-        const organizer = event.organizer ? event.organizer.fullName : 'Unknown';
-        const locationText = event.location.address + (event.location.city ? ', ' + event.location.city : '');
+function createEventCard(event, featured) {
+    const card = document.createElement('a');
+    const location = event.location || {};
+    const category = event.category || 'Event';
+    const title = event.title || 'Untitled event';
+    const organizer = event.organizer ? event.organizer.fullName : 'Unknown organizer';
+    const locationText = [location.address, location.city].filter(Boolean).join(', ') || 'Location to be announced';
+    const timeText = [event.startTime, event.endTime].filter(Boolean).join(' - ');
+    const dateTimeText = [formatEventDate(event.date), timeText].filter(Boolean).join(' · ');
+    const image = event.image || 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=900&h=560&fit=crop';
+    const price = event.price || 'Free';
+    const availableSpots = Number.isFinite(Number(event.spotsAvailable))
+        ? `${Number(event.spotsAvailable)} spots available`
+        : '';
 
-        card.innerHTML = `
-            <div class="event-image">
-                <img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.title)}" loading="lazy">
-                <div class="event-badges">
-                    <span class="event-category">${escapeHtml(event.category)}</span>
-                </div>
-                <span class="event-price">${escapeHtml(event.price)}</span>
+    card.className = featured ? 'event-card event-card-featured' : 'event-card';
+    card.dataset.category = category;
+    card.href = `event-details.html?id=${encodeURIComponent(event.id)}`;
+    card.innerHTML = `
+        <div class="event-card-image">
+            <img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" loading="lazy">
+            <span class="event-category">${escapeHtml(category)}</span>
+        </div>
+        <div class="event-card-body">
+            <div class="event-card-meta">
+                <span>${escapeHtml(dateTimeText)}</span>
+                <span class="event-price">${escapeHtml(price)}</span>
             </div>
-            <div class="event-content">
-                <h3 class="event-title">${escapeHtml(event.title)}</h3>
-                <div class="event-details">
-                    <div class="event-detail">
-                        ${icons.calendar} ${formatEventDate(event.date)}
-                    </div>
-                    <div class="event-detail">
-                        ${icons.clock} ${escapeHtml(event.startTime)} - ${escapeHtml(event.endTime)}
-                    </div>
-                    <div class="event-detail">
-                        ${icons.pin} ${escapeHtml(locationText)}
-                    </div>
-                    <div class="event-detail">
-                        ${icons.users} ${event.spotsAvailable} spots
-                    </div>
-                    <p class="event-organizer">by ${escapeHtml(organizer)}</p>
-                </div>
+            <h3>${escapeHtml(title)}</h3>
+            ${featured && event.description
+                ? `<p class="event-card-description">${escapeHtml(event.description)}</p>`
+                : ''}
+            <p class="event-card-location">${icons.pin}${escapeHtml(locationText)}</p>
+            <div class="event-card-footer">
+                <span>${escapeHtml(availableSpots)}</span>
+                <span>by ${escapeHtml(organizer)}</span>
             </div>
-        `;
-        grid.appendChild(card);
-    });
+        </div>
+    `;
+    return card;
 }
 
 function filterEvents(category) {
@@ -148,20 +213,116 @@ function filterEventsBySearch(searchTerm) {
 
 function applyEventFilters() {
     const filtered = allEvents.filter(event => {
-        if (activeCategory !== 'all' && event.category !== activeCategory) return false;
+        if (activeCategory !== 'all' && String(event.category || '').toLowerCase() !== activeCategory) return false;
+        if (!matchesDateFilter(event.date)) return false;
+        if (activeCities.size > 0) {
+            const city = event.location && event.location.city ? event.location.city.trim() : '';
+            if (!activeCities.has(city)) return false;
+        }
         if (!activeSearchTerm) return true;
 
+        const location = event.location || {};
         const searchText = [
             event.title,
             event.description,
             event.category,
-            event.location.address,
-            event.location.city,
+            location.address,
+            location.city,
             event.organizer ? event.organizer.fullName : ''
         ].join(' ').toLowerCase();
         return searchText.includes(activeSearchTerm);
     });
     renderEvents(filtered);
+}
+
+function matchesDateFilter(value) {
+    if (activeDateFilter === 'any') return true;
+    const eventDate = new Date(value);
+    if (Number.isNaN(eventDate.getTime())) return false;
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const eventDay = new Date(eventDate.getFullYear(), eventDate.getMonth(), eventDate.getDate());
+
+    if (activeDateFilter === 'today') return eventDay.getTime() === today.getTime();
+    if (activeDateFilter === 'week') {
+        const nextWeek = new Date(today);
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        return eventDay >= today && eventDay < nextWeek;
+    }
+    if (activeDateFilter === 'weekend') {
+        const daysUntilSaturday = now.getDay() === 0 ? -1 : 6 - now.getDay();
+        const saturday = new Date(today);
+        saturday.setDate(saturday.getDate() + daysUntilSaturday);
+        const monday = new Date(saturday);
+        monday.setDate(monday.getDate() + 2);
+        return eventDay >= saturday && eventDay < monday;
+    }
+    return true;
+}
+
+function renderCityFilters(events) {
+    const container = document.getElementById('cityFilters');
+    if (!container) return;
+
+    const cityCounts = new Map();
+    events.forEach(event => {
+        const city = event.location && event.location.city ? event.location.city.trim() : '';
+        if (city) cityCounts.set(city, (cityCounts.get(city) || 0) + 1);
+    });
+
+    if (cityCounts.size === 0) {
+        container.innerHTML = '<p class="filters-empty">No city information is available yet.</p>';
+        return;
+    }
+
+    container.innerHTML = Array.from(cityCounts.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([city, count]) => `
+            <label class="city-filter-option">
+                <input type="checkbox" value="${escapeHtml(city)}" ${activeCities.has(city) ? 'checked' : ''}>
+                <span>${escapeHtml(city)}</span>
+                <span class="city-filter-count">${count}</span>
+            </label>
+        `).join('');
+}
+
+function updateFilterControls() {
+    const clearButton = document.getElementById('clearFiltersBtn');
+    const cityFilters = document.getElementById('cityFilters');
+    if (cityFilters) {
+        cityFilters.querySelectorAll('input[type="checkbox"]').forEach(input => {
+            input.checked = activeCities.has(input.value);
+        });
+    }
+    if (clearButton) {
+        const hasActiveFilters = activeCategory !== 'all'
+            || activeSearchTerm.length > 0
+            || activeDateFilter !== 'any'
+            || activeCities.size > 0;
+        clearButton.classList.toggle('hidden', !hasActiveFilters);
+    }
+}
+
+function clearEventFilters() {
+    activeCategory = 'all';
+    activeSearchTerm = '';
+    activeDateFilter = 'any';
+    activeCities.clear();
+
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.value = '';
+    document.querySelectorAll('.category-btn').forEach(button => {
+        const isActive = button.dataset.category === 'all';
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+    document.querySelectorAll('.date-chip').forEach(button => {
+        const isActive = button.dataset.dateFilter === 'any';
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+    applyEventFilters();
 }
 
 function switchEventView(view) {
@@ -270,12 +431,14 @@ function requestUserLocation() {
     locationMessage = '';
     if (!navigator.geolocation) {
         locationMessage = 'Your browser does not support location access.';
+        setLocationStatus(locationMessage);
         updateMapStatus();
         return;
     }
 
     setLocationButtonsDisabled(true);
     locationMessage = 'Requesting your location...';
+    setLocationStatus(locationMessage);
     updateMapStatus();
     navigator.geolocation.getCurrentPosition(position => {
         userLocation = {
@@ -284,6 +447,7 @@ function requestUserLocation() {
             accuracy: position.coords.accuracy
         };
         locationMessage = 'Your location is shown on the map.';
+        setLocationStatus('Your location is ready to view on the map.');
         setLocationButtonsDisabled(false);
         updateMapStatus();
 
@@ -298,6 +462,7 @@ function requestUserLocation() {
             3: 'The location request timed out. Please try again.'
         };
         locationMessage = messages[error.code] || 'Could not get your location. Please try again.';
+        setLocationStatus(locationMessage);
         setLocationButtonsDisabled(false);
         updateMapStatus();
     }, {
@@ -305,6 +470,11 @@ function requestUserLocation() {
         maximumAge: 60000,
         timeout: 15000
     });
+}
+
+function setLocationStatus(message) {
+    const status = document.getElementById('locationStatus');
+    if (status) status.textContent = message;
 }
 
 function setLocationButtonsDisabled(disabled) {

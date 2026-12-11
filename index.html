@@ -7,221 +7,175 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>All-In Events - Discover Events Near You</title>
-    <link rel="stylesheet" href="styles.css?v=7">
+    <script src="theme.js?v=2"></script>
+    <link rel="stylesheet" href="styles.css?v=16">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
-<body>
-    <!-- Navigation -->
+<body class="discover-page">
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="logo">
-                <span class="logo-icon">AE</span>
+                <img class="logo-image" src="assets/all-in-events-logo.png" alt="">
                 <span class="logo-text">All-In Events</span>
             </a>
             <div class="nav-links">
-                <a href="index.html" class="nav-link active">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <a href="index.html" class="nav-link active" aria-current="page">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                         <polyline points="9 22 9 12 15 12 15 22"/>
                     </svg>
                     Discover
                 </a>
                 <a href="feed.html" class="nav-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M4 11a9 9 0 0 1 9 9"/>
                         <path d="M4 4a16 16 0 0 1 16 16"/>
                         <circle cx="5" cy="19" r="1"/>
                     </svg>
                     Feed
                 </a>
-                <button class="btn-signin">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
-                        <polyline points="10 17 15 12 10 7"/>
-                        <line x1="15" y1="12" x2="3" y2="12"/>
+                <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                    <svg class="theme-icon theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
                     </svg>
-                    Sign In
+                    <svg class="theme-icon theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+                    </svg>
                 </button>
+                <button class="btn-signin">Sign In</button>
             </div>
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="hero-content">
-            <div class="hero-badge">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polyline points="12 6 12 12 16 14"/>
-                </svg>
-                Discover amazing events
+    <section class="discover-hero">
+        <div class="discover-hero-content">
+            <div class="discover-hero-copy">
+                <p class="hero-kicker">CURATED LOCAL CALENDAR</p>
+                <h1 class="discover-title">Find events<br>near you.</h1>
             </div>
-            <h1 class="hero-title">Find Events Near You</h1>
-            <p class="hero-description">Explore local events, concerts, meetups, and more happening in your area.</p>
-            
-            <div class="search-container">
-                <div class="search-box">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <p class="discover-hero-description">
+                Explore concerts, community gatherings, and local experiences happening around you.
+            </p>
+            <form class="discover-search" id="homeSearchForm" role="search">
+                <label class="discover-search-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <circle cx="11" cy="11" r="8"/>
                         <path d="m21 21-4.35-4.35"/>
                     </svg>
-                    <input type="text" placeholder="Search events..." id="searchInput">
-                </div>
-                <button class="btn-location" id="locationBtn">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <input type="search" placeholder="Search events, places, or organizers..." id="searchInput" aria-label="Search events">
+                </label>
+                <button class="discover-search-submit" type="submit">Search</button>
+                <button class="discover-location-button" id="locationBtn" type="button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                         <circle cx="12" cy="10" r="3"/>
                     </svg>
                     Use My Location
                 </button>
+            </form>
+            <p id="locationStatus" class="location-status" role="status" aria-live="polite"></p>
+        </div>
+    </section>
+
+    <section class="discover-category-bar" aria-label="Browse events">
+        <div class="discover-category-content">
+            <div class="category-filters" role="group" aria-label="Event categories">
+                <button class="category-btn active" data-category="all" aria-pressed="true" type="button">All events</button>
+                <button class="category-btn" data-category="music" aria-pressed="false" type="button">Music</button>
+                <button class="category-btn" data-category="food" aria-pressed="false" type="button">Food</button>
+                <button class="category-btn" data-category="arts" aria-pressed="false" type="button">Arts</button>
+                <button class="category-btn" data-category="outdoor" aria-pressed="false" type="button">Outdoor</button>
+                <button class="category-btn" data-category="tech" aria-pressed="false" type="button">Tech</button>
+                <button class="category-btn" data-category="social" aria-pressed="false" type="button">Social</button>
+                <button class="category-btn" data-category="sports" aria-pressed="false" type="button">Sports</button>
+                <button class="category-btn" data-category="business" aria-pressed="false" type="button">Business</button>
+                <button class="category-btn" data-category="health" aria-pressed="false" type="button">Health</button>
+                <button class="category-btn" data-category="education" aria-pressed="false" type="button">Education</button>
+            </div>
+            <div class="view-toggle" role="group" aria-label="Event view">
+                <button class="view-btn active" data-view="list" aria-pressed="true" type="button">List</button>
+                <button class="view-btn" data-view="map" aria-pressed="false" type="button">Map</button>
             </div>
         </div>
     </section>
 
-    <!-- Main Content -->
-    <main class="main-content">
-        <div class="container">
-            <!-- Filters -->
-            <div class="filters-section">
-                <div class="category-filters">
-                    <button class="category-btn active" data-category="all">All Events</button>
-                    <button class="category-btn" data-category="music">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M9 18V5l12-2v13"/>
-                            <circle cx="6" cy="18" r="3"/>
-                            <circle cx="18" cy="16" r="3"/>
-                        </svg>
-                        Music
-                    </button>
-                    <button class="category-btn" data-category="sports">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
-                            <path d="M2 12h20"/>
-                        </svg>
-                        Sports
-                    </button>
-                    <button class="category-btn" data-category="arts">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                        </svg>
-                        Arts
-                    </button>
-                    <button class="category-btn" data-category="food">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
-                            <path d="M7 2v20"/>
-                            <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
-                        </svg>
-                        Food
-                    </button>
-                    <button class="category-btn" data-category="tech">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="2" y="3" width="20" height="14" rx="2"/>
-                            <line x1="8" y1="21" x2="16" y2="21"/>
-                            <line x1="12" y1="17" x2="12" y2="21"/>
-                        </svg>
-                        Tech
-                    </button>
-                    <button class="category-btn" data-category="business">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="2" y="7" width="20" height="14" rx="2"/>
-                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
-                        </svg>
-                        Business
-                    </button>
-                    <button class="category-btn" data-category="health">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-                        </svg>
-                        Health
-                    </button>
-                    <button class="category-btn" data-category="education">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-                        </svg>
-                        Education
-                    </button>
-                    <button class="category-btn" data-category="social">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                        Social
-                    </button>
-                    <button class="category-btn" data-category="outdoor">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-                        </svg>
-                        Outdoor
-                    </button>
-                </div>
-                
-                <div class="view-toggle">
-                    <button class="view-btn active" data-view="list">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="8" y1="6" x2="21" y2="6"/>
-                            <line x1="8" y1="12" x2="21" y2="12"/>
-                            <line x1="8" y1="18" x2="21" y2="18"/>
-                            <line x1="3" y1="6" x2="3.01" y2="6"/>
-                            <line x1="3" y1="12" x2="3.01" y2="12"/>
-                            <line x1="3" y1="18" x2="3.01" y2="18"/>
-                        </svg>
-                        List
-                    </button>
-                    <button class="view-btn" data-view="map">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-                            <line x1="8" y1="2" x2="8" y2="18"/>
-                            <line x1="16" y1="6" x2="16" y2="22"/>
-                        </svg>
-                        Map
-                    </button>
-                </div>
-            </div>
-
-            <!-- Results Count -->
-            <div class="results-count">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                    <circle cx="12" cy="10" r="3"/>
-                </svg>
-                <span id="resultsCount">Loading events...</span>
-            </div>
-
-            <!-- Events Grid -->
-            <div class="events-grid" id="eventsGrid">
-                <div class="events-loading" id="eventsLoading">Loading events...</div>
-            </div>
-            <section id="eventsMapSection" class="events-map-section hidden" aria-label="Events map">
-                <div class="events-map-toolbar">
-                    <p id="eventsMapStatus" role="status">Map loads when you select Map view.</p>
-                    <div class="events-map-actions">
-                        <button id="mapLocateBtn" type="button" class="btn-location">Use My Location</button>
-                        <button id="fitEventsBtn" type="button" class="events-map-fit-button">Show all events</button>
+    <main class="discover-workspace">
+        <div class="discover-layout">
+            <section class="discover-results" aria-labelledby="resultsHeading">
+                <div class="results-heading">
+                    <div class="results-heading-copy">
+                        <h2 id="resultsHeading">Happening near you</h2>
+                        <span id="resultsCount" role="status">Loading events...</span>
                     </div>
+                    <button id="clearFiltersBtn" class="clear-filters-button hidden" type="button">Clear filters</button>
                 </div>
-                <div id="eventsMap" class="events-map" aria-label="Map of event locations"></div>
-                <p class="events-map-help">Select a marker to see the events at that location. Events without a saved map pin cannot be placed on the map.</p>
+
+                <div id="eventsGrid" class="events-stream">
+                    <div class="events-loading" id="eventsLoading">Loading events...</div>
+                </div>
+
+                <section id="eventsMapSection" class="events-map-section hidden" aria-label="Events map">
+                    <div class="events-map-toolbar">
+                        <div>
+                            <h3>Events on the map</h3>
+                            <p id="eventsMapStatus" role="status">Map loads when you select Map view.</p>
+                        </div>
+                        <div class="events-map-actions">
+                            <button id="mapLocateBtn" type="button" class="discover-location-button">Use My Location</button>
+                            <button id="fitEventsBtn" type="button" class="events-map-fit-button">Show all events</button>
+                        </div>
+                    </div>
+                    <div id="eventsMap" class="events-map" aria-label="Map of event locations"></div>
+                    <p class="events-map-help">Select a marker to see events at that location. Events without a saved map pin cannot be placed on the map.</p>
+                </section>
             </section>
+
+            <aside class="discover-sidebar" aria-label="Filter events">
+                <section class="sidebar-section">
+                    <h3>When</h3>
+                    <div class="date-filters" role="group" aria-label="Filter by date">
+                        <button class="date-chip active" data-date-filter="any" aria-pressed="true" type="button">Anytime</button>
+                        <button class="date-chip" data-date-filter="today" aria-pressed="false" type="button">Today</button>
+                        <button class="date-chip" data-date-filter="weekend" aria-pressed="false" type="button">This weekend</button>
+                        <button class="date-chip" data-date-filter="week" aria-pressed="false" type="button">Next 7 days</button>
+                    </div>
+                </section>
+
+                <section class="sidebar-section">
+                    <div class="sidebar-section-heading">
+                        <h3>Cities</h3>
+                        <span class="sidebar-caption">From event locations</span>
+                    </div>
+                    <div id="cityFilters" class="city-filters">
+                        <p class="filters-empty">Loading event locations...</p>
+                    </div>
+                </section>
+
+                <section class="sidebar-map-card">
+                    <span class="sidebar-map-eyebrow">Explore nearby</span>
+                    <h3>See events around you</h3>
+                    <p>Browse event pins and open a marker for details.</p>
+                    <button id="openMapBtn" type="button">Open event map</button>
+                </section>
+            </aside>
         </div>
     </main>
 
-    <!-- Footer -->
     <footer class="footer">
-        <p>Built by Kharland Quiza</p>
+        <div class="discover-footer">
+            <span class="footer-brand">All-In Events</span>
+            <p>Built by Kharland Quiza</p>
+        </div>
     </footer>
 
     <script src="api-config.js?v=2"></script>
     <script src="api.js?v=7"></script>
-    <script src="auth.js?v=4"></script>
-    <script src="script.js?v=3"></script>
+    <script src="auth.js?v=5"></script>
+    <script src="script.js?v=5"></script>
 </body>
 </html>

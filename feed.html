@@ -7,17 +7,17 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Feed | All-In Events</title>
-    <link rel="stylesheet" href="styles.css?v=5">
+    <script src="theme.js?v=2"></script>
+    <link rel="stylesheet" href="styles.css?v=16">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body>
-    <!-- Navigation -->
+<body class="feed-page">
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="logo">
-                <span class="logo-icon">AE</span>
+                <img class="logo-image" src="assets/all-in-events-logo.png" alt="">
                 <span class="logo-text">All-In Events</span>
             </a>
             <div class="nav-links">
@@ -36,6 +36,15 @@
                     </svg>
                     Feed
                 </a>
+                <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                    <svg class="theme-icon theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+                    </svg>
+                    <svg class="theme-icon theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+                    </svg>
+                </button>
                 <button class="btn-signin">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
@@ -48,35 +57,97 @@
         </div>
     </nav>
 
-    <!-- Main Content -->
-    <main class="main-content">
-        <div class="feed-container">
-            <h1 class="feed-title">Feed</h1>
-
-            <form id="postComposer" class="app-form post-composer hidden">
-                <h2>Share an update</h2>
-                <label for="postContent">Post</label>
-                <textarea id="postContent" maxlength="5000" required placeholder="Share event news with the community"></textarea>
-                <label for="postImage">Image URL (optional)</label>
-                <input id="postImage" type="url" placeholder="https://example.com/image.jpg">
-                <p id="postComposerStatus" class="form-status" role="status"></p>
-                <button class="auth-submit" type="submit">Publish post</button>
-            </form>
-
-            <div id="feedPosts">
-                <div class="feed-posts-loading">Loading feed...</div>
+    <div class="feed-dawn-wash">
+        <header class="feed-hero">
+            <div class="feed-hero-copy">
+                <p class="feed-kicker">COMMUNITY PULSE</p>
+                <h1>Neighborhood<br>feed</h1>
             </div>
+            <p class="feed-hero-description">
+                Catch event announcements, updates from local organizers, and notes from the community.
+            </p>
+        </header>
+    </div>
+
+    <section class="feed-filter-strip" aria-label="Filter feed posts">
+        <div class="feed-filter-inner">
+            <div class="feed-filter-chips" role="group" aria-label="Feed filters">
+                <button type="button" class="feed-filter-chip active" data-feed-filter="all" aria-pressed="true">All updates</button>
+                <button type="button" class="feed-filter-chip" data-feed-filter="events" aria-pressed="false">Event updates</button>
+                <button type="button" class="feed-filter-chip" data-feed-filter="notes" aria-pressed="false">Community notes</button>
+            </div>
+            <span id="feedCount" class="feed-count" role="status">Loading updates...</span>
+        </div>
+    </section>
+
+    <main class="feed-workspace">
+        <div class="feed-layout">
+            <section class="feed-main" aria-label="Community feed">
+                <form id="postComposer" class="post-composer hidden">
+                    <div class="post-composer-input">
+                        <span class="composer-avatar" aria-hidden="true">AE</span>
+                        <label class="sr-only" for="postContent">Share an update</label>
+                        <textarea id="postContent" maxlength="2000" required placeholder="Share event news with the community"></textarea>
+                    </div>
+                    <div class="post-composer-footer">
+                        <label class="composer-image-field" for="postImage">
+                            <span>Image URL</span>
+                            <input id="postImage" type="url" placeholder="Optional image link">
+                        </label>
+                        <p id="postComposerStatus" class="composer-status" role="status"></p>
+                        <button class="feed-submit" type="submit">Post update</button>
+                    </div>
+                </form>
+
+                <div id="feedPosts" class="feed-stream">
+                    <div class="feed-posts-loading">Loading feed...</div>
+                </div>
+            </section>
+
+            <aside class="feed-sidebar" aria-label="Feed activity">
+                <section class="feed-sidebar-section">
+                    <h2>Community pulse</h2>
+                    <div class="feed-stats-grid">
+                        <div class="feed-stat-card">
+                            <strong id="feedPostCount">—</strong>
+                            <span>Updates</span>
+                        </div>
+                        <div class="feed-stat-card">
+                            <strong id="feedEventCount">—</strong>
+                            <span>Event posts</span>
+                        </div>
+                        <div class="feed-stat-card">
+                            <strong id="feedNoteCount">—</strong>
+                            <span>Community notes</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="feed-sidebar-section">
+                    <h2>Organizers in the feed</h2>
+                    <div id="activeHostsList" class="active-hosts-list">
+                        <p class="feed-sidebar-empty">Organizer activity will appear here.</p>
+                    </div>
+                </section>
+
+                <a class="feed-discover-link" href="index.html">
+                    <span aria-hidden="true">↗</span>
+                    Browse Discover
+                </a>
+            </aside>
         </div>
     </main>
 
-    <!-- Footer -->
     <footer class="footer">
-        <p>Built by Kharland Quiza</p>
+        <div class="feed-footer">
+            <span>All-In Events</span>
+            <p>Built by Kharland Quiza</p>
+        </div>
     </footer>
 
     <script src="api-config.js?v=2"></script>
-    <script src="api.js?v=4"></script>
-    <script src="auth.js?v=4"></script>
-    <script src="feed.js?v=3"></script>
+    <script src="api.js?v=5"></script>
+    <script src="auth.js?v=5"></script>
+    <script src="feed.js?v=4"></script>
 </body>
 </html>

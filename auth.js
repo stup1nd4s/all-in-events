@@ -216,8 +216,8 @@ function buildUserMenu(btn) {
         ${accountType === 'organizer' ? '<button class="menu-item" data-action="manage-events">Manage my events</button>' : ''}
         ${accountType !== 'organizer' && organizerStatus !== 'pending' ? '<button class="menu-item" data-action="request-organizer">Request organizer access</button>' : ''}
         ${user.isOrganizerApprover ? '<button class="menu-item" data-action="manage-organizers">Manage organizer accounts</button>' : ''}
-        <button class="menu-item" data-action="profile">${profileIcon} My Profile</button>
-        <div class="menu-item menu-item-active" id="menuProfileDetails" style="display:none;"></div>
+        <button class="menu-item" data-action="profile" aria-expanded="false" aria-controls="menuProfileDetails">${profileIcon} My Profile</button>
+        <div class="menu-profile-panel" id="menuProfileDetails" hidden></div>
         <div class="menu-separator"></div>
         <button class="menu-item" data-action="switch">${switchIcon} Switch Account</button>
         <button class="menu-item menu-item-danger" data-action="signout">${signoutIcon} Sign Out</button>
@@ -286,13 +286,16 @@ function buildUserMenu(btn) {
     }
 
     // My profile -> fetch and show a mini profile card
-    menu.querySelector('[data-action="profile"]').addEventListener('click', async () => {
+    const profileButton = menu.querySelector('[data-action="profile"]');
+    profileButton.addEventListener('click', async () => {
         const details = menu.querySelector('#menuProfileDetails');
-        if (details.style.display !== 'none') {
-            details.style.display = 'none';
+        if (!details.hidden) {
+            details.hidden = true;
+            profileButton.setAttribute('aria-expanded', 'false');
             return;
         }
-        details.style.display = 'block';
+        details.hidden = false;
+        profileButton.setAttribute('aria-expanded', 'true');
         details.innerHTML = '<span class="menu-loading">Loading...</span>';
         try {
             const data = await graphql(
