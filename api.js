@@ -24,10 +24,10 @@ async function graphql(query, variables = {}, token = null) {
 }
 
 // Fetch events from the backend (optionally filtered)
-async function fetchEvents(filters = {}) {
+async function fetchEvents(filters = {}, limit = 50, skip = 0) {
     const query = `
-        query ($filters: EventFilters, $limit: Int) {
-            events(filters: $filters, limit: $limit) {
+        query ($filters: EventFilters, $limit: Int, $skip: Int) {
+            events(filters: $filters, limit: $limit, skip: $skip) {
                 id
                 title
                 description
@@ -45,10 +45,23 @@ async function fetchEvents(filters = {}) {
             }
         }
     `;
-    const variables = { limit: 50 };
+    const variables = { limit, skip };
     if (Object.keys(filters).length > 0) variables.filters = filters;
     const data = await graphql(query, variables);
     return data.events;
+}
+
+async function fetchAllEvents() {
+    const pageSize = 50;
+    const events = [];
+    let skip = 0;
+
+    while (true) {
+        const page = await fetchEvents({}, pageSize, skip);
+        events.push(...page);
+        if (page.length < pageSize) return events;
+        skip += pageSize;
+    }
 }
 
 // Fetch a single event by its MongoDB ID

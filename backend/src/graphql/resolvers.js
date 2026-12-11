@@ -138,7 +138,7 @@ const resolvers = {
       }
 
       return await Event.find(query)
-        .sort({ date: 1 })
+        .sort({ date: 1, _id: 1 })
         .limit(limit)
         .skip(skip)
         .populate('organizer')

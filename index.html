@@ -7,10 +7,12 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>All-In Events - Discover Events Near You</title>
-    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
     <!-- Navigation -->
@@ -198,6 +200,17 @@
             <div class="events-grid" id="eventsGrid">
                 <div class="events-loading" id="eventsLoading">Loading events...</div>
             </div>
+            <section id="eventsMapSection" class="events-map-section hidden" aria-label="Events map">
+                <div class="events-map-toolbar">
+                    <p id="eventsMapStatus" role="status">Map loads when you select Map view.</p>
+                    <div class="events-map-actions">
+                        <button id="mapLocateBtn" type="button" class="btn-location">Use My Location</button>
+                        <button id="fitEventsBtn" type="button" class="events-map-fit-button">Show all events</button>
+                    </div>
+                </div>
+                <div id="eventsMap" class="events-map" aria-label="Map of event locations"></div>
+                <p class="events-map-help">Select a marker to see the events at that location. Events without a saved map pin cannot be placed on the map.</p>
+            </section>
         </div>
     </main>
 
@@ -207,8 +220,8 @@
     </footer>
 
     <script src="api-config.js?v=2"></script>
-    <script src="api.js?v=3"></script>
+    <script src="api.js?v=7"></script>
     <script src="auth.js?v=4"></script>
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>

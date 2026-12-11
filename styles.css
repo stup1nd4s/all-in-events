@@ -300,6 +300,81 @@ button {
     gap: 2rem;
 }
 
+.events-map-section {
+    margin-bottom: 2rem;
+}
+
+.events-map-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.events-map-toolbar p,
+.events-map-help {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.events-map-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.events-map-fit-button {
+    min-height: 42px;
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--background);
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 600;
+}
+
+.events-map-fit-button:hover {
+    background: var(--hover-bg);
+}
+
+.events-map {
+    height: min(68vh, 720px);
+    min-height: 420px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    z-index: 0;
+}
+
+.events-map-help {
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+}
+
+.event-map-popup {
+    min-width: 180px;
+    max-width: 280px;
+}
+
+.event-map-popup-item {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.event-map-popup-item a {
+    color: #155eef;
+    font-weight: 600;
+}
+
+.event-map-popup-item span {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
 .event-card {
     background: white;
     border-radius: var(--radius-lg);
@@ -927,6 +1002,20 @@ button {
     
     .events-grid {
         grid-template-columns: 1fr;
+    }
+
+    .events-map-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .events-map-actions {
+        flex-wrap: wrap;
+    }
+
+    .events-map {
+        height: 58vh;
+        min-height: 350px;
     }
     
     .event-info-cards {
